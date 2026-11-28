@@ -7,7 +7,9 @@ luggage. Accessibility is the purpose of the product, not an add-on.
 
 ## Accessibility priorities
 
-**Target state:** WCAG 2.2 Level AA is the required minimum for every change.
+**Target state** (shared by all Hissi products, see the
+[central accessibility policy](https://github.com/a11yland/Hissi/blob/main/policies/accessibility.md)):
+WCAG 2.2 Level AA is the required minimum for every change.
 Level AAA is a bonus goal: meet AAA success criteria wherever feasible (for
 example enhanced contrast of 7:1 for text, 1.4.6; target size of at least 44 by
 44 dp, 2.5.5; no timing, 2.2.3; visible focus not obscured at all, 2.4.12), but
@@ -212,8 +214,9 @@ Access, Voice Access), font and display size, theme, the screen or widget,
 steps to reproduce, what you expected and what happened. The WCAG success
 criterion is welcome but not required.
 
-No GitHub account? Write to the e-mail address in [PRIVACY.md](PRIVACY.md)
-(Kobe24LAL@gmx.de); a maintainer will file the issue.
+No GitHub account? Write to the e-mail address on
+[hissi.app/support](https://hissi.app/support/); a maintainer will file the
+issue.
 
 ## Ownership
 

@@ -1,17 +1,17 @@
 # Docs
 
-The **iOS repo is the baseline**: product requirements, architecture, data
-model, API migration notes and the favorites export contract live in
-[Hissi-iOS/docs](https://github.com/a11yland/Hissi-iOS/tree/main/docs) and are
+Everything cross-platform lives in the central
+[Hissi](https://github.com/a11yland/Hissi) repo (locally `../Hissi/`) and is
 not duplicated here. The documents in this folder add what is Android-specific
-and reference the baseline where they build on it.
+and reference the central docs where they build on them.
 
-| Baseline (Hissi-iOS) | What it covers |
+| Central (Hissi) | What it covers |
 |---|---|
-| [business-requirements.md](https://github.com/a11yland/Hissi-iOS/blob/main/docs/business-requirements.md) | the FR/NFR list both apps implement |
-| [architecture.md](https://github.com/a11yland/Hissi-iOS/blob/main/docs/architecture.md) | data flow; `:core` here mirrors the iOS `Shared/` |
-| [transit-api-migration.md](https://github.com/a11yland/Hissi-iOS/blob/main/docs/transit-api-migration.md) | transit.accessibility.cloud endpoints and fields |
-| [favorites-export.md](https://github.com/a11yland/Hissi-iOS/blob/main/docs/favorites-export.md) | the favorites JSON export contract |
+| [business-requirements.md](https://github.com/a11yland/Hissi/blob/main/requirements/business-requirements.md) | the FR/NFR list both apps implement |
+| [parity.md](https://github.com/a11yland/Hissi/blob/main/requirements/parity.md) | what Android implements, and where it deliberately differs from iOS |
+| [architecture.md](https://github.com/a11yland/Hissi/blob/main/architecture/architecture.md) | goals, the shared core (`:core` here, `Shared/` on iOS), fetch paths, search, verdict, alert rules |
+| [contracts/](https://github.com/a11yland/Hissi/tree/main/contracts) | transit API usage, seed catalog format, favorites export format |
+| [policies/accessibility.md](https://github.com/a11yland/Hissi/blob/main/policies/accessibility.md) | accessibility target, shared rules, reporting |
 
 | Android-specific | What it covers |
 |---|---|

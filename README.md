@@ -40,6 +40,5 @@ when Hissi-iOS `main` has newer versions, and the release workflow refuses to
 run until they match.
 
 See [`docs/`](docs/README.md) for the Android-specific plan, the Play distribution
-notes and the store listing; requirements and architecture are documented in
-[Hissi-iOS/docs](https://github.com/a11yland/Hissi-iOS/tree/main/docs), the baseline
-for both apps.
+notes and the store listing; requirements, shared architecture and contracts are documented in the central
+[Hissi](https://github.com/a11yland/Hissi) repo.

@@ -12,7 +12,13 @@ use two home-screen widgets. Kotlin + Jetpack Compose (Material 3), Glance
 widgets, WorkManager.
 
 It is the Android port of [Hissi-iOS](https://github.com/a11yland/Hissi-iOS),
-which is the baseline for requirements and architecture (see `docs/README.md`).
+whose `Shared/` folder `:core` is ported from. Requirements, the parity
+matrix, the shared architecture, the contracts (transit API, seed catalog,
+favorites export) and the accessibility policy live in the central
+[Hissi](https://github.com/a11yland/Hissi) repo, checked out locally as
+`../Hissi/` (see `docs/README.md`); a change to shared behaviour updates
+those docs too. The privacy policy lives in Hissi-Web only; `PRIVACY.md` here
+is a pointer.
 Most code comments name the iOS counterpart; keep both apps behaviourally in
 step.
 
