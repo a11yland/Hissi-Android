@@ -75,7 +75,10 @@ comments in the catalog before bumping anything.
   `StatusMerge`), the status duration (`statusSince` on `Equipment` and
   `MonitoredElevator` — a real transition or null, never `updatedAt`; shown
   for disruptions only, `shownStatusSince`: the start of the span running
-  now when it agrees with the status. Upstream serves `current_status_span`
+  now when it agrees with the status — none when a later span has already
+  begun and ended, `currentSpan` then treats it as a span upstream never
+  closed. "Datenstand" (`lastUpdate`) is the newest of the record's
+  `updatedAt`, the span's `updatedAt` and its start, never the start alone. Upstream serves `current_status_span`
   empty and gives a running span a planned end a month ahead, so the
   targeted request selects the join `operational_status.status_spans` —
   the newest spans inline, `Elevator.inlineSpans` — and `joinTargeted`
