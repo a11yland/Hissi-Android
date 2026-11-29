@@ -89,7 +89,8 @@ comments in the catalog before bumping anything.
   and widget and for "Datenstand"/"Geprüft" alike), search (`SearchGrouping`, `SearchHighlight`,
   `StationAliases` — Hbf/Hauptbahnhof, Bhf/Bf/Bahnhof —,
   `TransitClassification`), `NearbyStations`, `DisruptionAlert` transition
-  rules, `FavoritesOrdering` (default `BROKEN_FIRST`, "Störungen zuerst":
+  rules, `StatusExpiry` (FR14a: the widget presents a status without a
+  successful check for four refresh intervals as unknown), `FavoritesOrdering` (default `BROKEN_FIRST`, "Störungen zuerst":
   out of service, unknown, working, newest first within each group; it
   depends on the statuses, so `FavoritesRepository.update` re-derives it on
   every write, a refresh included; `RECENTLY_ADDED`, the former default,
@@ -179,11 +180,11 @@ comments in the catalog before bumping anything.
 
 ## Accessibility
 
-- Target: WCAG 2.2 AA is required for every change; AAA is a bonus goal where feasible. Issues are tracked centrally in [a11yland/Hissi-Web](https://github.com/a11yland/Hissi-Web/issues) (this repo's with the `Android` label), not here; accessibility issues must also carry the `a11y` label.
+- Target: WCAG 2.2 AA is required for every change; AAA is a bonus goal where feasible. Issues of both apps are tracked centrally in [a11yland/Hissi](https://github.com/a11yland/Hissi/issues) (Android-only ones with the `Android` label), not here; accessibility issues must also carry the `a11y` label.
 - Read `ACCESSIBILITY.md` before any UI change and keep it updated (especially Known barriers).
 - Every interactive element needs a name, role and state; decorative icons use
   `contentDescription = null`. After `clearAndSetSemantics` on an actionable
   element, re-add `role` and `onClick`.
-- Targets at least 24 dp, preferably 44 dp; text in `sp` without fixed
+- Targets at least 24 dp (AA floor), goal 44 dp; text in `sp` without fixed
   heights; gestures need an accessibility-action alternative; status changes
   that appear without focus go through a live region.
