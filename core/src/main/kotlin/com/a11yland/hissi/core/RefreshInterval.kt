@@ -20,4 +20,11 @@ object RefreshInterval {
     // (the app's refresh, a worker run) answers from it instead of fetching
     // again — otherwise every reload would repeat the same request.
     val cacheReuse: Duration = 90.seconds
+
+    // How long a status stays presentable without a successful check before
+    // the widgets show it as unknown (FR14a, StatusExpiry). Four cycles: the
+    // system throttles widget updates well beyond the cadence, and a tighter
+    // limit would read "unknown" in normal operation.
+    const val STATUS_EXPIRY_INTERVALS: Int = 4
+    val statusExpiry: Duration = interval * STATUS_EXPIRY_INTERVALS
 }
