@@ -363,7 +363,7 @@ private fun statusColor(status: ElevatorStatus): ColorProvider = when (status) {
 
 private fun StatusIcon.drawable(): Int = when (this) {
     StatusIcon.CheckmarkCircle -> R.drawable.ic_widget_check_circle
-    StatusIcon.WarningTriangle -> R.drawable.ic_widget_warning
-    StatusIcon.QuestionmarkCircle -> R.drawable.ic_widget_help
+    StatusIcon.Xmark -> R.drawable.ic_widget_close
+    StatusIcon.QuestionmarkSquare -> R.drawable.ic_widget_help_center
     StatusIcon.Star -> R.drawable.ic_widget_star
 }

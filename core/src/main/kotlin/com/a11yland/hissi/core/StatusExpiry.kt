@@ -1,0 +1,48 @@
+package com.a11yland.hissi.core
+
+import java.time.Instant
+
+/**
+ * A status nobody has confirmed for too long is no longer a status (FR14a).
+ *
+ * Ported from `Shared/StatusExpiry.swift`. The widgets show no time (FR14)
+ * and fall back to the stored statuses when a refresh fails — without this
+ * rule the small tile would keep saying "OK" for hours while nothing reaches
+ * the network, the false all-clear D3 rules out. Past the limit a known
+ * status reads as unknown; the vocabulary for that already exists.
+ *
+ * The clock is `lastChecked` — the last *successful* poll (StatusMerge sets
+ * it; a failed refresh keeps the old value) — not `lastUpdated`, which is the
+ * source's own freshness and has its own warning (`isDataStale`, FR9).
+ *
+ * Pure, unit-tested; the widgets apply it when they render. The app's own
+ * list doesn't: it shows "Geprüft vor …" instead (FR9). Unlike an iOS
+ * timeline, Glance cannot schedule the flip ahead — a widget turns to
+ * unknown on its next render, which the 30-minute update period triggers.
+ */
+object StatusExpiry {
+    fun isExpired(elevator: MonitoredElevator, asOf: Instant): Boolean {
+        // Unknown has nothing left to expire. A status without a check time
+        // carries no evidence of its age either way and stays as it is.
+        if (elevator.isWorking == null) return false
+        val checked = elevator.lastCheckedEpochMillis ?: return false
+        return asOf.toEpochMilli() - checked >= RefreshInterval.statusExpiry.inWholeMilliseconds
+    }
+
+    // The elevators as a surface may present them at `asOf`: expired ones
+    // lose their status and everything that only describes it — a reason or
+    // a "seit …" on an unknown status would be as stale as the status. Check
+    // and source times stay, they are what the expiry is measured against.
+    fun apply(elevators: List<MonitoredElevator>, asOf: Instant): List<MonitoredElevator> =
+        elevators.map { elevator ->
+            if (!isExpired(elevator, asOf)) {
+                elevator
+            } else {
+                elevator.copy(
+                    isWorking = null,
+                    statusSinceEpochMillis = null,
+                    stateExplanation = null,
+                )
+            }
+        }
+}

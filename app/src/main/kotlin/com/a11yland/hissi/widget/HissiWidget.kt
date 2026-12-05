@@ -46,10 +46,12 @@ import com.a11yland.hissi.core.ElevatorRanking
 import com.a11yland.hissi.core.ElevatorStatus
 import com.a11yland.hissi.core.ElevatorSummary
 import com.a11yland.hissi.core.MonitoredElevator
+import com.a11yland.hissi.core.StatusExpiry
 import com.a11yland.hissi.core.StatusIcon
 import com.a11yland.hissi.data.FavoritesRefresher
 import com.a11yland.hissi.ui.sinceText
 import com.a11yland.hissi.ui.statusSentence
+import java.time.Instant
 
 class HissiWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = HissiWidget()
@@ -92,8 +94,12 @@ class HissiWidget : GlanceAppWidget() {
         // Written within the reuse window (the app's refresh is what
         // triggered this reload) the store answers without a fetch.
         if (stored.isEmpty() || FavoritesRefresher.freshEnough(stored)) return stored
-        return runCatching { FavoritesRefresher.refreshAll(container).elevators }
+        val elevators = runCatching { FavoritesRefresher.refreshAll(container).elevators }
             .getOrDefault(stored)
+        // The fallback above may be hours old, and the tile shows no time:
+        // a status without a successful check for too long is presented as
+        // unknown (FR14a). Only what is drawn — the store keeps the values.
+        return StatusExpiry.apply(elevators, asOf = Instant.now())
     }
 }
 
@@ -400,7 +406,7 @@ private fun statusColor(isWorking: Boolean?): ColorProvider = when (isWorking) {
 
 private fun StatusIcon.drawable(): Int = when (this) {
     StatusIcon.CheckmarkCircle -> R.drawable.ic_widget_check_circle
-    StatusIcon.WarningTriangle -> R.drawable.ic_widget_warning
-    StatusIcon.QuestionmarkCircle -> R.drawable.ic_widget_help
+    StatusIcon.Xmark -> R.drawable.ic_widget_close
+    StatusIcon.QuestionmarkSquare -> R.drawable.ic_widget_help_center
     StatusIcon.Star -> R.drawable.ic_widget_star
 }

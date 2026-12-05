@@ -20,8 +20,8 @@ enum class ElevatorStatus {
     val icon: StatusIcon
         get() = when (this) {
             Working -> StatusIcon.CheckmarkCircle
-            Broken -> StatusIcon.WarningTriangle
-            Unknown -> StatusIcon.QuestionmarkCircle
+            Broken -> StatusIcon.Xmark
+            Unknown -> StatusIcon.QuestionmarkSquare
         }
 
     // Full sentence, used for on-screen text and screen readers. German
