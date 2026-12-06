@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.a11yland.hissi.R
+import com.a11yland.hissi.alerts.lastForceStop
+import com.a11yland.hissi.core.OemFamily
 
 // The disruption-alerts opt-in — the Android counterpart of the iOS live
 // status, and like it behind the bell in the favorites app bar (AlertsSheet
@@ -51,13 +53,12 @@ import com.a11yland.hissi.R
 // for a 30-minute cadence (OEM killers), so an enabled toggle points at the
 // exemption while it is not given.
 //
-// Xiaomi (MIUI/HyperOS, incl. Redmi and POCO) gets its own hint instead: its
-// battery saver and the Autostart switch sit on top of the AOSP exemption,
-// and without Autostart the system drops WorkManager jobs once the app is
-// swiped away or after a reboot — alerts and widget refreshes simply stop.
-// Neither switch is readable, so the hint shows until the user dismisses it,
-// and it opens App info, where HyperOS lists both (stable, unlike the
-// security-center component names that change between versions).
+// Devices of an OemFamily get a hint of their own first: their autostart and
+// battery managers sit on top of the AOSP exemption and drop the WorkManager
+// jobs. Those switches are not readable, so the hint shows until the user
+// dismisses it — and comes back when the app was force-stopped since, the
+// sign that the setting is still missing. It opens App info, the one stable
+// way in (the vendors' own settings components change between versions).
 @Composable
 fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
     val context = LocalContext.current
@@ -67,9 +68,15 @@ fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
     var exemptFromBatteryOptimization by remember {
         mutableStateOf(isExemptFromBatteryOptimization(context))
     }
-    var xiaomiHintDismissed by remember {
-        mutableStateOf(uiPrefs(context).getBoolean(XIAOMI_HINT_DISMISSED, false))
+    val oemFamily = remember { OemFamily.of(Build.MANUFACTURER) }
+    var oemHintDismissedAt by remember {
+        mutableStateOf(uiPrefs(context).getLong(OEM_HINT_DISMISSED_AT, 0L))
     }
+    // Fixed for the life of the process: a force-stop ends it.
+    val lastForceStop = remember { lastForceStop(context) }
+    val stoppedSinceDismissal = oemHintDismissedAt != 0L && lastForceStop > oemHintDismissedAt
+    val showOemHint = enabled && notificationsAllowed && oemFamily != null &&
+        (oemHintDismissedAt == 0L || stoppedSinceDismissal)
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -146,14 +153,20 @@ fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
             }
         }
 
-        if (enabled && notificationsAllowed && isXiaomi() && !xiaomiHintDismissed) {
+        if (showOemHint && oemFamily != null) {
+            val hint = stringResource(oemFamily.hint)
             SettingsHint(
-                text = stringResource(R.string.alerts_xiaomi_hint),
-                action = stringResource(R.string.alerts_xiaomi_open),
-                dismiss = stringResource(R.string.alerts_xiaomi_done),
+                text = if (stoppedSinceDismissal) {
+                    stringResource(R.string.alerts_oem_stopped) + " " + hint
+                } else {
+                    hint
+                },
+                action = stringResource(R.string.alerts_oem_open),
+                dismiss = stringResource(R.string.alerts_oem_done),
                 onDismiss = {
-                    uiPrefs(context).edit().putBoolean(XIAOMI_HINT_DISMISSED, true).apply()
-                    xiaomiHintDismissed = true
+                    val now = System.currentTimeMillis()
+                    uiPrefs(context).edit().putLong(OEM_HINT_DISMISSED_AT, now).apply()
+                    oemHintDismissedAt = now
                 },
             ) {
                 runCatching {
@@ -165,7 +178,11 @@ fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
             }
         }
 
-        if (enabled && notificationsAllowed && !isXiaomi() && !exemptFromBatteryOptimization) {
+        // One hint at a time. On Xiaomi the OEM hint already covers the
+        // battery saver, which App info lists next to Autostart.
+        if (enabled && notificationsAllowed && !showOemHint &&
+            oemFamily != OemFamily.XIAOMI && !exemptFromBatteryOptimization
+        ) {
             SettingsHint(
                 text = stringResource(R.string.alerts_battery_hint),
                 action = stringResource(R.string.alerts_battery_open),
@@ -211,13 +228,19 @@ private fun SettingsHint(
     }
 }
 
-private const val XIAOMI_HINT_DISMISSED = "xiaomiHintDismissed"
+private const val OEM_HINT_DISMISSED_AT = "oemHintDismissedAt"
 
 private fun uiPrefs(context: Context) =
     context.getSharedPreferences("alerts-ui", Context.MODE_PRIVATE)
 
-// Redmi and POCO devices report Xiaomi as the manufacturer.
-private fun isXiaomi(): Boolean = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
+private val OemFamily.hint: Int
+    get() = when (this) {
+        OemFamily.XIAOMI -> R.string.alerts_oem_hint_xiaomi
+        OemFamily.HUAWEI -> R.string.alerts_oem_hint_huawei
+        OemFamily.OPPO -> R.string.alerts_oem_hint_oppo
+        OemFamily.VIVO -> R.string.alerts_oem_hint_vivo
+        OemFamily.TRANSSION -> R.string.alerts_oem_hint_transsion
+    }
 
 private fun isExemptFromBatteryOptimization(context: Context): Boolean {
     val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
