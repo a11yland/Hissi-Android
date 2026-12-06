@@ -95,7 +95,8 @@ class CatalogCache(
     // seed preview: they bridge to their live id via the seed's legacyIds —
     // the caller sees the live record, adopts its id (StatusMerge) and the
     // favorite refreshes directly from then on. Ids missing from the result
-    // keep their previous values upstream.
+    // keep their previous values upstream — all of them when the request
+    // fails, so a failure never turns a known status into "unbekannt".
     suspend fun equipment(ids: Set<String>): Map<String, AccessibilityCloudClient.Equipment> {
         if (ids.isEmpty()) return emptyMap()
         val (snapshot, fresh) = mutex.withLock {
@@ -109,9 +110,15 @@ class CatalogCache(
         } else {
             val numeric = (ids.filter { it.toLongOrNull() != null } + bridged.values).distinct().sorted()
             val live = if (numeric.isEmpty()) emptyList() else fetchTargeted(numeric)
-            // A failed fetch degrades to the seed: every favorite the seed
-            // knows still answers — status unknown, never a false "working".
-            resolved = EquipmentCatalog.overlaid(live = live.orEmpty(), seed = seed, stations = stations)
+            // A failed (or empty) fetch answers for no one: the callers keep
+            // the status they already show and report the failure. Never the
+            // seed as a stand-in — its records share the live ids and carry
+            // no status, so every favorite would drop to "unbekannt" until
+            // the next poll, and a standing disruption would then come back
+            // as a "new" one and alert. The seed only fills in what live
+            // records lack.
+            if (live.isNullOrEmpty()) return emptyMap()
+            resolved = EquipmentCatalog.overlaid(live = live, seed = seed, stations = stations)
         }
         val byId = LinkedHashMap<String, AccessibilityCloudClient.Equipment>(resolved.size)
         for (record in resolved) byId.putIfAbsent(record.id, record)
