@@ -51,7 +51,12 @@ What the code already does:
   position is announced ("… an Position 2 von 5") through a polite live region
   (`ui/ContentScreen.kt`, `FavoritesContent`). Pull-to-refresh has a refresh
   button as an alternative.
-- **Live regions** announce the refresh error (`RefreshError`), the search
+- **Refresh failure.** Favorites a refresh could not reach keep their last
+  status; a fixed card above the list says how many and how old that status is
+  ("2 Aufzüge nicht aktualisiert · Letzter Stand: vor 2 Std."), as one TalkBack
+  element. It is announced when it appears and after a refresh the user asked
+  for, not by every failing poll (`RefreshFailureNotice` in `:core`).
+- **Live regions** announce the search
   error, the "Status wird aktualisiert …" banner for the not-yet-refreshed
   search results (`ui/SearchResultsContent.kt`) and the nearby locating and
   its result ("3 Stationen in der Nähe gefunden", `ui/NearbySection.kt`).

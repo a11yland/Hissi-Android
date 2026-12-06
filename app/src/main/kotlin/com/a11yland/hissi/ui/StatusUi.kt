@@ -17,6 +17,7 @@ import com.a11yland.hissi.R
 import com.a11yland.hissi.core.ElevatorStatus
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.Palette
+import com.a11yland.hissi.core.RefreshFailureNotice
 import com.a11yland.hissi.core.StatusIcon
 import com.a11yland.hissi.core.TransitNetwork
 import com.a11yland.hissi.core.TransitRegion
@@ -84,25 +85,49 @@ fun statusLabel(status: ElevatorStatus): String = when (status) {
 // for TalkBack.
 @Composable
 fun relativeTimeText(since: Instant, spoken: Boolean = false): String =
+    relativeTimeText(LocalContext.current, since, spoken)
+
+// Context-based: the refresh announcement words the failure notice outside
+// the composition.
+fun relativeTimeText(context: Context, since: Instant, spoken: Boolean = false): String =
     when (val age = MonitoredElevator.relativeAge(since)) {
-        null -> stringResource(R.string.relative_just_now)
+        null -> context.getString(R.string.relative_just_now)
         is MonitoredElevator.Age.Minutes -> when {
-            !spoken -> stringResource(R.string.relative_minutes, age.count)
-            age.count == 1 -> stringResource(R.string.relative_one_minute_spoken)
-            else -> stringResource(R.string.relative_minutes_spoken, age.count)
+            !spoken -> context.getString(R.string.relative_minutes, age.count)
+            age.count == 1 -> context.getString(R.string.relative_one_minute_spoken)
+            else -> context.getString(R.string.relative_minutes_spoken, age.count)
         }
         is MonitoredElevator.Age.Hours -> when {
-            !spoken -> stringResource(R.string.relative_hours, age.count)
-            age.count == 1 -> stringResource(R.string.relative_one_hour_spoken)
-            else -> stringResource(R.string.relative_hours_spoken, age.count)
+            !spoken -> context.getString(R.string.relative_hours, age.count)
+            age.count == 1 -> context.getString(R.string.relative_one_hour_spoken)
+            else -> context.getString(R.string.relative_hours_spoken, age.count)
         }
         is MonitoredElevator.Age.Days ->
-            if (age.count == 1) stringResource(R.string.relative_one_day)
-            else stringResource(R.string.relative_days, age.count)
-        is MonitoredElevator.Age.Weeks -> stringResource(R.string.relative_weeks, age.count)
-        is MonitoredElevator.Age.Months -> stringResource(R.string.relative_months, age.count)
-        is MonitoredElevator.Age.Years -> stringResource(R.string.relative_years, age.count)
+            if (age.count == 1) context.getString(R.string.relative_one_day)
+            else context.getString(R.string.relative_days, age.count)
+        is MonitoredElevator.Age.Weeks -> context.getString(R.string.relative_weeks, age.count)
+        is MonitoredElevator.Age.Months -> context.getString(R.string.relative_months, age.count)
+        is MonitoredElevator.Age.Years -> context.getString(R.string.relative_years, age.count)
     }
+
+// The failure notice in words (RefreshFailureNotice): "Aktualisierung
+// fehlgeschlagen" when no favorite was reached, else how many were not.
+fun failureNoticeTitle(context: Context, notice: RefreshFailureNotice): String =
+    if (notice.allFailed) {
+        context.getString(R.string.refresh_failed_all)
+    } else {
+        context.resources.getQuantityString(R.plurals.refresh_failed_some, notice.failedCount, notice.failedCount)
+    }
+
+// "Letzter Stand: vor 2 Std." — the oldest status still on screen.
+fun failureNoticeDetail(context: Context, notice: RefreshFailureNotice, spoken: Boolean): String =
+    notice.lastChecked
+        ?.let { context.getString(R.string.refresh_failed_last_status, relativeTimeText(context, it, spoken)) }
+        ?: context.getString(R.string.refresh_failed_no_status)
+
+// The notice as one TalkBack sentence.
+fun failureNoticeSpoken(context: Context, notice: RefreshFailureNotice): String =
+    "${failureNoticeTitle(context, notice)}. ${failureNoticeDetail(context, notice, spoken = true)}"
 
 // How long a status has held, off the :core ages: "seit 3 Tagen" / "for 3
 // days" — always relative. `spoken` writes the short units out for TalkBack.

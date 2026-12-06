@@ -26,7 +26,13 @@
 
     <string name="updating_status">Updating status …</string>
     <string name="search_failed">Search failed.</string>
-    <string name="refresh_failed">One or more elevators could not be refreshed.</string>
+    <string name="refresh_failed_all">Refresh failed</string>
+    <plurals name="refresh_failed_some">
+        <item quantity="one">%1$d elevator not refreshed</item>
+        <item quantity="other">%1$d elevators not refreshed</item>
+    </plurals>
+    <string name="refresh_failed_last_status">Last known status: %1$s</string>
+    <string name="refresh_failed_no_status">No status known yet.</string>
     <string name="error_title">Error</string>
     <string name="no_results">No results for “%1$s”</string>
 
