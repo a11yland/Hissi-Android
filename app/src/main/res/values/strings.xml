@@ -33,21 +33,22 @@
     <string name="no_results">Keine Ergebnisse für „%1$s“</string>
 
     <string name="sort">Sortieren</string>
+    <string name="order_broken_first">Störungen zuerst</string>
     <string name="order_recently_added">Zuletzt hinzugefügt</string>
     <string name="order_manual">Eigene Reihenfolge</string>
     <string name="move_up">Nach oben bewegen</string>
     <string name="move_down">Nach unten bewegen</string>
     <string name="moved_announcement">%1$s an Position %2$d von %3$d</string>
     <string name="checked_at">Geprüft %1$s</string>
-    <string name="as_of">Stand %1$s</string>
-    <string name="as_of_unknown">Stand unbekannt</string>
     <string name="data_by">Daten von</string>
     <string name="data_project_of">, einem Projekt der</string>
     <string name="about_open">Über Hissi</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_data_title">Daten</string>
     <string name="about_data_detail">Die Aufzugsdaten stammen von accessibility.cloud, einem Projekt des gemeinnützigen Sozialhelden e.V.</string>
-    <string name="about_tagline">Aufzugstatus für Berlin und Brandenburg</string>
+    <string name="about_stations_detail">Stationsnamen und -orte stammen von DELFI e.V. über gtfs.de (CC BY 4.0) und von der VBB Verkehrsverbund Berlin-Brandenburg GmbH (CC BY).</string>
+    <string name="about_license_cc_by">Lizenz CC BY 4.0</string>
+    <string name="about_tagline">Aufzugstatus für Berlin, Brandenburg und Bahnhöfe der Deutschen Bahn</string>
     <string name="about_features_title">Funktionen</string>
     <string name="about_privacy_title">Datenschutz</string>
     <string name="about_privacy_detail">Hissi braucht kein Konto und sammelt keine Daten. Favoriten liegen auf deinem Gerät, dein Standort verlässt das Gerät nicht.</string>
@@ -67,9 +68,39 @@
     <string name="relative_hours">vor %1$d Std.</string>
     <string name="relative_one_day">vor 1 Tag</string>
     <string name="relative_days">vor %1$d Tagen</string>
-    <string name="relative_on_date">am %1$s</string>
+    <string name="relative_weeks">vor %1$d Wochen</string>
+    <string name="relative_months">vor %1$d Monaten</string>
+    <string name="relative_years">vor %1$d Jahren</string>
+    <string name="relative_one_minute_spoken">vor 1 Minute</string>
+    <string name="relative_minutes_spoken">vor %1$d Minuten</string>
+    <string name="relative_one_hour_spoken">vor 1 Stunde</string>
+    <string name="relative_hours_spoken">vor %1$d Stunden</string>
+    <!-- How long a status has held; the spoken forms write the units out. -->
+    <string name="since_minutes">seit %1$d Min.</string>
+    <string name="since_hours">seit %1$d Std.</string>
+    <string name="since_one_day">seit 1 Tag</string>
+    <string name="since_days">seit %1$d Tagen</string>
+    <string name="since_weeks">seit %1$d Wochen</string>
+    <string name="since_months">seit %1$d Monaten</string>
+    <string name="since_years">seit %1$d Jahren</string>
+    <string name="since_one_minute_spoken">seit 1 Minute</string>
+    <string name="since_minutes_spoken">seit %1$d Minuten</string>
+    <string name="since_one_hour_spoken">seit 1 Stunde</string>
+    <string name="since_hours_spoken">seit %1$d Stunden</string>
+    <string name="status_with_since" translatable="false">%1$s %2$s</string>
 
     <string name="network_regional">Regionalverkehr</string>
+    <!-- Federal states (search result headers); the others are spelled the same in both languages. -->
+    <string name="region_baden_wuerttemberg">Baden-Württemberg</string>
+    <string name="region_bayern">Bayern</string>
+    <string name="region_hessen">Hessen</string>
+    <string name="region_mecklenburg_vorpommern">Mecklenburg-Vorpommern</string>
+    <string name="region_niedersachsen">Niedersachsen</string>
+    <string name="region_nordrhein_westfalen">Nordrhein-Westfalen</string>
+    <string name="region_rheinland_pfalz">Rheinland-Pfalz</string>
+    <string name="region_sachsen">Sachsen</string>
+    <string name="region_sachsen_anhalt">Sachsen-Anhalt</string>
+    <string name="region_thueringen">Thüringen</string>
     <string name="network_access">Zugang</string>
     <string name="network_regional_spoken">Regionalbahn</string>
     <string name="appearance_light">Zu hellem Erscheinungsbild wechseln</string>
@@ -137,4 +168,29 @@
     <string name="whats_new_title">Was ist neu</string>
     <string name="onboarding_get_started">Los geht\'s</string>
     <string name="onboarding_continue">Weiter</string>
+    <string name="link_open_browser">im Browser öffnen</string>
+    <string name="refresh_no_change">Aktualisiert, keine Änderung</string>
+    <string name="refreshing_state">Wird aktualisiert</string>
+    <plurals name="nearby_found">
+        <item quantity="one">%1$d Station in der Nähe gefunden</item>
+        <item quantity="other">%1$d Stationen in der Nähe gefunden</item>
+    </plurals>
+    <string name="whats_new_1_3_nearby_title">Mehr Stationen in der Nähe</string>
+    <string name="whats_new_1_3_nearby_detail">Auch Stationen, deren Aufzüge ohne Standort gemeldet werden, erscheinen jetzt in der Nähe – zum Beispiel U Klosterstraße.</string>
+    <string name="whats_new_1_3_widgets_title">Widgets zeigen nur Störungen</string>
+    <string name="whats_new_1_3_widgets_detail">Widgets listen nur Aufzüge, die nicht in Betrieb sind. Läuft alles, zeigen sie das Hissi-Zeichen.</string>
+    <string name="whats_new_1_3_interface_title">Aufgeräumte Oberfläche</string>
+    <string name="whats_new_1_3_interface_detail">Störungsalarme hinter der Glocke, mehr Platz für deine Favoritenliste, ein größerer Knopf für Stationen in der Nähe und klarere Hinweise.</string>
+    <string name="whats_new_1_3_accessibility_title">Besser zugänglich</string>
+    <string name="whats_new_1_3_accessibility_detail">Höhere Kontraste, mehr Platz für große Schrift und bessere Unterstützung für TalkBack.</string>
+    <string name="whats_new_1_4_germany_title">DB-Aufzüge in ganz Deutschland</string>
+    <string name="whats_new_1_4_germany_detail">Hissi kennt jetzt auch die Aufzüge der Deutschen Bahn an Bahnhöfen außerhalb von Berlin und Brandenburg. Suchergebnisse sind nach Bundesland sortiert.</string>
+    <string name="whats_new_1_5_since_title">Wie lange schon</string>
+    <string name="whats_new_1_5_since_detail">Gestörte Aufzüge zeigen, seit wann sie außer Betrieb sind – auch im Widget.</string>
+    <string name="whats_new_1_5_order_title">Störungen zuerst</string>
+    <string name="whats_new_1_5_order_detail">Aufzüge außer Betrieb stehen in deinen Favoriten jetzt oben. Die bisherige Reihenfolge findest du im Sortieren-Menü.</string>
+    <string name="whats_new_1_5_reason_title">Grund der Störung</string>
+    <string name="whats_new_1_5_reason_detail">Bei deinen Favoriten steht jetzt zuverlässig dabei, warum ein Aufzug außer Betrieb ist.</string>
+    <string name="whats_new_1_5_data_title">Aktualisierte Aufzugsdaten</string>
+    <string name="whats_new_1_5_data_detail">Einige Aufzüge haben genauere Beschreibungen, zum Beispiel mit Straßenname und Fahrtrichtung.</string>
 </resources>

@@ -88,6 +88,7 @@ object SearchGrouping {
                 description = equipment.description,
                 stationName = equipment.stationName,
                 sourceName = equipment.sourceName,
+                organizationName = equipment.organizationName,
                 stationModes = equipment.stationNetworks,
             )
         }
@@ -108,6 +109,7 @@ object SearchGrouping {
             isWorking = equipment.isWorking,
             lastCheckedEpochMillis = Instant.now().toEpochMilli(),
             lastUpdatedEpochMillis = equipment.lastUpdateEpochMillis,
+            statusSinceEpochMillis = equipment.statusSinceEpochMillis,
             sourceName = equipment.sourceName,
             organizationName = equipment.organizationName,
             stateExplanation = equipment.stateExplanation,

@@ -189,6 +189,34 @@ class CurrentSpanTest {
         assertNull(current)
     }
 
+    // An outage span upstream never closed, with a later outage that has
+    // already ended in between: it is not the status running now — no
+    // "seit 4 Monaten" for a lift that broke again today.
+    @Test
+    fun spanSupersededByALaterEndedSpanIsNotCurrent() {
+        val current = AccessibilityCloudClient.currentSpan(
+            listOf(
+                span("2026-03-01T00:00:00Z", null, isWorking = false),
+                span("2026-06-14T00:00:00Z", "2026-06-15T00:00:00Z", isWorking = false),
+            ),
+            now = fixtureNow,
+        )
+        assertNull(current)
+    }
+
+    // A planned span in the future supersedes nothing yet.
+    @Test
+    fun futureSpanDoesNotSupersedeTheRunningOne() {
+        val current = AccessibilityCloudClient.currentSpan(
+            listOf(
+                span("2026-06-15T00:00:00Z", null, isWorking = false),
+                span("2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z", isWorking = false),
+            ),
+            now = fixtureNow,
+        )
+        assertEquals(false, current?.isWorking)
+    }
+
     @Test
     fun latestStartWinsAmongOverlappingSpans() {
         val current = AccessibilityCloudClient.currentSpan(
@@ -233,12 +261,32 @@ class JoinTest {
         assertNull(working.stateExplanation)
     }
 
-    // "Stand": when the status last changed — the span's start_date, not the
-    // record's updatedAt.
+    // "Datenstand": the newest write the source made about the elevator —
+    // here the span's updatedAt, a day after its start. The start is "seit".
     @Test
-    fun spanStartBecomesLastUpdate() {
+    fun newestSourceWriteBecomesLastUpdate() {
         val broken = assertNotNull(joinedFixtures().firstOrNull { it.id == "101" })
-        assertEquals(Instant.parse("2026-06-01T06:00:00Z"), broken.lastUpdate)
+        assertEquals(Instant.parse("2026-06-02T08:40:01.962Z"), broken.lastUpdate)
+        assertEquals(Instant.parse("2026-06-01T06:00:00Z"), broken.statusSince)
+    }
+
+    // A record written after its span (the status flipped today, the span
+    // is months old) is fresh data, not "vor 4 Monaten".
+    @Test
+    fun recordUpdateNewerThanSpanWins() {
+        val recordWrite = Instant.parse("2026-06-30T10:00:00Z")
+        val equipment = AccessibilityCloudClient.join(
+            elevators = listOf(AccessibilityCloudClient.Elevator(id = "1", isWorking = false, lastUpdate = recordWrite)),
+            statusSpans = listOf(
+                AccessibilityCloudClient.StatusSpan(
+                    id = "9", elevatorIds = listOf("1"), isWorking = false,
+                    start = Instant.parse("2026-03-01T00:00:00Z"),
+                ),
+            ),
+            stopPlaces = emptyList(),
+            now = fixtureNow,
+        )
+        assertEquals(recordWrite, equipment.firstOrNull()?.lastUpdate)
     }
 
     // An elevator whose own status is "unknown" may still be settled by a
@@ -302,8 +350,10 @@ class TargetedFetchTest {
         val broken = assertNotNull(equipment.firstOrNull { it.id == "7187" })
         assertEquals(false, broken.isWorking)
         assertEquals("Achtung! Aufzug außer Betrieb – Technik ist informiert.", broken.stateExplanation)
-        // "Stand" = when the status changed (span start), as in the list join.
-        assertEquals(AccessibilityCloudClient.date("2026-06-06T22:03:29.874Z"), broken.lastUpdate)
+        // "Datenstand" = the newest source write (the span's updatedAt here),
+        // as in the list join; the span's start is "seit".
+        assertEquals(AccessibilityCloudClient.date("2026-06-07T18:10:36.602Z"), broken.lastUpdate)
+        assertEquals(AccessibilityCloudClient.date("2026-06-06T22:03:29.874Z"), broken.statusSince)
         assertEquals("Gleis 2/3", broken.description)
         val working = assertNotNull(equipment.firstOrNull { it.id == "5373" })
         assertEquals(true, working.isWorking)

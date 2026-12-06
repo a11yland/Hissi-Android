@@ -3,9 +3,13 @@ package com.a11yland.hissi.data
 import android.content.Context
 import androidx.glance.appwidget.updateAll
 import com.a11yland.hissi.BuildConfig
+import com.a11yland.hissi.core.AccessibilityCloudClient
+import com.a11yland.hissi.core.AppUserAgent
 import com.a11yland.hissi.core.CatalogCache
+import com.a11yland.hissi.core.DemoFixtures
 import com.a11yland.hissi.core.PageCountStore
 import com.a11yland.hissi.core.SeedCatalog
+import com.a11yland.hissi.core.StatusSources
 import com.a11yland.hissi.core.TransitApi
 import com.a11yland.hissi.widget.HissiWidget
 import com.a11yland.hissi.widget.NearbyWidget
@@ -27,6 +31,14 @@ class AppContainer(private val context: Context) {
     // closed screens), so they run on this app-lifetime scope.
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    // The status source of every refresh: the catalog's targeted fetch. Its
+    // records come with the bundled seed overlaid, so their source and
+    // operator names replace what a favorite carries.
+    suspend fun statusSources(): StatusSources {
+        val catalog = catalog()
+        return StatusSources(equipment = { catalog.equipment(it) }, metadataIsComplete = true)
+    }
+
     val api: TransitApi by lazy {
         TransitApi(
             engine = OkHttp.create(),
@@ -35,6 +47,7 @@ class AppContainer(private val context: Context) {
             // Mirrors the iOS behavior: requests carry the app's resolved
             // language (per-app locale included — it changes the default).
             appLocalization = { Locale.getDefault().toLanguageTag() },
+            userAgent = AppUserAgent.make(BuildConfig.VERSION_NAME),
             logger = { android.util.Log.w("HissiApi", it) },
         )
     }
@@ -95,10 +108,34 @@ class AppContainer(private val context: Context) {
             stations = withContext(Dispatchers.IO) {
                 readSeedAsset()?.let(SeedCatalog::parseStations).orEmpty()
             }.also { seedStationList = it },
+            legacyIds = withContext(Dispatchers.IO) {
+                readSeedAsset()?.let(SeedCatalog::parseLegacyIds).orEmpty()
+            },
             scope = appScope,
-            fetchTargeted = api::fetchEquipment,
-            buildLive = api::fetchCatalog,
+            fetchTargeted = if (DemoMode.isActive) {
+                { ids -> demoCatalog().filter { it.id in ids } }
+            } else {
+                api::fetchEquipment
+            },
+            buildLive = if (DemoMode.isActive) {
+                { demoCatalog() }
+            } else {
+                api::fetchCatalog
+            },
         ).also { catalogCache = it }
+    }
+
+    // The screenshot catalog (DemoMode): the seed with fixed statuses, dates
+    // relative to the first access.
+    private var demo: List<AccessibilityCloudClient.Equipment>? = null
+
+    suspend fun demoCatalog(): List<AccessibilityCloudClient.Equipment> {
+        demo?.let { return it }
+        val seed = seedRecords ?: withContext(Dispatchers.IO) {
+            readSeedAsset()?.let(SeedCatalog::parse).orEmpty()
+        }
+        return DemoFixtures.catalog(seed, System.currentTimeMillis(), Locale.getDefault().language)
+            .also { demo = it }
     }
 
     private suspend fun loadSeedLocked(): List<SeedCatalog.Record> {

@@ -1,0 +1,192 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project overview
+
+Hissi for Android shows whether the elevators at Berlin and Brandenburg
+stations and at Deutsche Bahn stations across Germany work, for wheelchair
+users, parents with strollers and people with luggage. Users star elevators
+(favorites), search stations, see nearby stations, get disruption alerts and
+use two home-screen widgets. Kotlin + Jetpack Compose (Material 3), Glance
+widgets, WorkManager.
+
+It is the Android port of [Hissi-iOS](https://github.com/a11yland/Hissi-iOS),
+whose `Shared/` folder `:core` is ported from. Requirements, the parity
+matrix, the shared architecture, the contracts (transit API, seed catalog,
+favorites export) and the accessibility policy live in the central
+[Hissi](https://github.com/a11yland/Hissi) repo, checked out locally as
+`../Hissi/` (see `docs/README.md`); a change to shared behaviour updates
+those docs too. The privacy policy lives in Hissi-Web only; `PRIVACY.md` here
+is a pointer.
+Most code comments name the iOS counterpart; keep both apps behaviourally in
+step.
+
+## Commands
+
+Requires a JDK 17+ (CI uses Temurin 21) and an Android SDK in
+`local.properties` (`sdk.dir=…`).
+
+```bash
+./gradlew test :app:assembleDebug     # what CI runs: :core unit tests + debug APK
+./gradlew :core:test                   # JVM unit tests only (fast, no emulator)
+./gradlew :core:test --tests "com.a11yland.hissi.core.PaletteTest"   # single class
+./gradlew :app:lintDebug               # Android lint (not run in CI)
+./gradlew :app:installDebug            # install on a connected device/emulator
+./gradlew :app:signingReport           # debug SHA-1 for the Maps key
+scripts/screenshots.sh [--lang de,en]  # Play screenshots on the running emulator
+```
+
+`:app` has no unit tests; its only instrumented tests are the Play
+screenshots (`app/src/androidTest/…/ScreenshotTests.kt`, one test per motif —
+favorites dark, search, favorites light, welcome). They run in **demo mode**
+(`data/DemoMode.kt`, debug builds only, switched on by the tests: catalog and
+status requests answer from `DemoFixtures` in `:core` — the bundled seed with
+fixed statuses, the same picks as iOS — and the tests store the demo
+favorites and onboarding state before each launch). `scripts/screenshots.sh`
+installs app and tests, sets the SystemUI demo status bar (9:41), clears the
+app data and sets the per-app locale per language (Android 13+), runs them,
+pulls the shots and pillarboxes them to 1080 × 1920 on the app's ground into
+`play/screenshots/` (other languages into `play/screenshots/<lang>/`); shot
+on the Pixel 4 profile (1080 × 2280).
+
+`local.properties` (gitignored) holds machine-local secrets read by
+`app/build.gradle.kts`: `hissi.transitToken` (API Bearer token, becomes
+`BuildConfig.TRANSIT_TOKEN`), `hissi.mapsApiKey` (manifest placeholder) and
+`hissi.upload.*` (release keystore). Without them the build still works;
+requests fail at runtime and the map snippet stays blank.
+
+## Architecture
+
+Two Gradle modules (`settings.gradle.kts`), versions in
+`gradle/libs.versions.toml`. AGP 9 with built-in Kotlin for `:app`: the Kotlin
+version in the catalog (2.4.21) is the one that compiles — the one AGP bundles
+(2.2.10 in 9.5.x) is only the minimum. The compiler reads library metadata up
+to one minor version ahead, which bounds Ktor, serialization, coroutines and
+maps-compose. The Compose BOM is held back by `compileSdk` (37.0). Check the
+comments in the catalog before bumping anything.
+
+- **`:core`** (`com.a11yland.hissi.core`): pure JVM, no Android dependencies.
+  Hand-ported from the iOS `Shared/` folder. Models (`MonitoredElevator`,
+  `ElevatorStatus`, `ElevatorSummary`), the API client (`TransitApi` for
+  network and pagination — every request carries the User-Agent
+  `Hissi/<version> (Android)`, `AppUserAgent`, instead of Ktor's default —, `AccessibilityCloudClient` for pure parsing and
+  joins), catalog handling (`CatalogCache`, `EquipmentCatalog`, `SeedCatalog`,
+  `StatusMerge`), the status duration (`statusSince` on `Equipment` and
+  `MonitoredElevator` — a real transition or null, never `updatedAt`; shown
+  for disruptions only, `shownStatusSince`: the start of the span running
+  now when it agrees with the status — none when a later span has already
+  begun and ended, `currentSpan` then treats it as a span upstream never
+  closed. "Datenstand" (`lastUpdate`) is the newest of the record's
+  `updatedAt`, the span's `updatedAt` and its start, never the start alone. Upstream serves `current_status_span`
+  empty and gives a running span a planned end a month ahead, so the
+  targeted request selects the join `operational_status.status_spans` —
+  the newest spans inline, `Elevator.inlineSpans` — and `joinTargeted`
+  feeds them to the same `join` as the list fetch: one request carries a
+  disruption's text and start, there is no second one. `StatusMerge` takes
+  the record's date as it is, and with `replacingMetadata` (the app's
+  records are seed-backed) also its source and operator names, so a stale
+  name from an older seed goes; times are always
+  relative, never a date — `MonitoredElevator.Age`: minutes, hours, days
+  for two weeks, then weeks, months, years — for "seit …" in rows, detail
+  and widget and for "Datenstand"/"Geprüft" alike), search (`SearchGrouping`, `SearchHighlight`,
+  `StationAliases` — Hbf/Hauptbahnhof, Bhf/Bf/Bahnhof —,
+  `TransitClassification`), `NearbyStations`, `DisruptionAlert` transition
+  rules, `FavoritesOrdering` (default `BROKEN_FIRST`, "Störungen zuerst":
+  out of service, unknown, working, newest first within each group; it
+  depends on the statuses, so `FavoritesRepository.update` re-derives it on
+  every write, a refresh included; `RECENTLY_ADDED`, the former default,
+  and `MANUAL` stay selectable; a list not in manual order moves to the new
+  default once, `adoptBrokenFirstDefaultIfNeeded`), `WelcomeGate`, and `Palette` + `WcagContrast`
+  (colours as hex strings so tests can compute contrast). Tests in
+  `core/src/test` run against JSON fixtures in `core/src/test/fixtures/`
+  shared with the iOS tests; do not edit fixtures here without the iOS side.
+- **`:app`** (`com.a11yland.hissi`, applicationId `com.a11yland.Hissi`):
+  - `MainActivity`: maps the palette onto Material 3 light/dark colour
+    schemes, session-only theme override, provides `LocalDarkTheme`.
+  - `data/`: `AppContainer` (hand-wired singletons, no DI framework; created in
+    `HissiApplication`), DataStore-backed repositories (favorites, recents,
+    onboarding, alerts), `FavoritesRefresher` (the single refresh path for app,
+    widgets and alert worker; the stored favorites double as status cache).
+  - `ui/`: one screen, no navigation library. `ContentScreen` switches between
+    favorites, recents (with `NearbySection`) and search results based on
+    search focus and query; the detail screen (`ElevatorDetailScreen`) is a
+    state-based overlay. ViewModels: `MonitorViewModel` (favorites, refresh,
+    order, alerts, onboarding) and `SearchViewModel` (two-phase search: instant
+    from cached catalog or bundled seed, then live statuses). Map and Street
+    View snippets use maps-compose in lite/display-only mode and hand off to
+    the maps app.
+  - `widget/`: Glance widgets `HissiWidget` (favorites, responsive sizes) and
+    `NearbyWidget`.
+  - `alerts/`: `DisruptionAlertsWorker` (periodic WorkManager job) and
+    `AlertNotifications` (one channel, one notification).
+- **Data source:** transit.accessibility.cloud (Payload CMS, Bearer token):
+  three flat collections (Elevators, StatusSpans, StopPlaces) fetched with
+  depth=0 and joined locally; targeted `where[id][in]` fetch for favorites.
+  `app/src/main/assets/seed-catalog.json` is the bundled seed (format 2, live
+  ids, nationwide stations for the DB elevators), generated in Hissi-iOS and
+  copied per release. Refresh cadence is 30 minutes
+  (`RefreshInterval`).
+- Platform-free logic goes into `:core` with a test; `:app` only maps it onto
+  Android (string resources, Compose, Glance).
+
+## Conventions
+
+- UI language: German is the source (`res/values/strings.xml`), English in
+  `res/values-en/`. Add every string to both. `:core` German labels are test
+  vocabulary only; the UI uses string resources.
+- No hard-coded colours in UI code: add them to `core/.../Palette.kt` with a
+  `PaletteTest` assertion and read them through the colour scheme or
+  `StatusUi.kt`.
+- Status is always shape + word + colour, never colour alone; never show an
+  unknown status as working.
+- Permission prompts (location, notifications) only from a user tap.
+- Comments explain why, often with the iOS counterpart. Keep that style.
+- Conventional Commits with scopes (`feat(ui):`, `fix(a11y):`,
+  `fix(nearby):`, `build:`, `ci:`, `docs:`).
+- GitHub issues are mostly written in German.
+
+## CI and release
+
+- `.github/workflows/ci.yml`: on push to `main` and on pull requests (not
+  for Markdown, `docs/` or `play/` changes), runs
+  `./gradlew test :app:assembleDebug` (Temurin 21). No lint, no UI tests.
+- `.github/workflows/release.yml`: manual. Bumps `versionCode`/`versionName`
+  in `app/build.gradle.kts`, runs the tests and builds the signed bundle
+  (AAB) and the signed APK from repository secrets, uploads AAB, APK and R8
+  mapping as the workflow artifact `hissi-<version>` and — with the
+  `publish` input on (default) — from `main` only, commits the bump, tags
+  `v<version>` and publishes a GitHub release with the three files. `main`
+  requires verified signatures, so the bump commit and tag are created via
+  the GitHub API (signed by GitHub), never `git push`. It refuses to publish
+  while the seed or the test fixtures differ from Hissi-iOS `main`. With
+  `publish` off it only builds: any branch, no commit, no tag, no release,
+  the seed check a warning — the way to get a release-signed APK of a
+  branch onto a phone. The APK carries the upload-key signature (Play
+  re-signs with the app signing key), so a Play or debug installation has
+  to go first. Play upload stays manual (`docs/android-distribution.md`).
+- `.github/workflows/screenshots.yml` ("Screenshots"): manual (inputs:
+  languages, default `de,en`; `open_pr`), runs `scripts/screenshots.sh` on an
+  API 34 Pixel 4 emulator (reactivecircus/android-emulator-runner, KVM),
+  uploads the shots as an artifact and, with `open_pr`, opens or rebuilds a
+  `screenshots-update` PR (label `screenshots`, commit via the GitHub API)
+  that replaces the shot sets in `play/screenshots/`. Never runs on its own:
+  an emulator run is too slow for every pull request.
+  Counterpart of the Hissi-iOS Screenshots workflow.
+- `.github/workflows/seed-sync.yml` ("Seed sync"): compares `app/src/main/assets/seed-catalog.json`
+  and `core/src/test/fixtures/` with Hissi-iOS `main`. On a push or pull
+  request touching them it only warns; daily and on a manual run it opens or rebuilds a `seed-sync` PR
+  that copies the iOS versions over (commit via the GitHub API, signed by
+  GitHub). Needs "Allow GitHub Actions to create and approve pull requests"
+  in the repo's Actions settings.
+
+## Accessibility
+
+- Target: WCAG 2.2 AA is required for every change; AAA is a bonus goal where feasible. Issues are tracked centrally in [a11yland/Hissi-Web](https://github.com/a11yland/Hissi-Web/issues) (this repo's with the `Android` label), not here; accessibility issues must also carry the `a11y` label.
+- Read `ACCESSIBILITY.md` before any UI change and keep it updated (especially Known barriers).
+- Every interactive element needs a name, role and state; decorative icons use
+  `contentDescription = null`. After `clearAndSetSemantics` on an actionable
+  element, re-add `role` and `onClick`.
+- Targets at least 24 dp, preferably 44 dp; text in `sp` without fixed
+  heights; gestures need an accessibility-action alternative; status changes
+  that appear without focus go through a live region.

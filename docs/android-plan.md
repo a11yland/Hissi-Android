@@ -1,8 +1,9 @@
 # Android App Plan
 
 Plan for an Android app with feature parity to the iOS app (favorites monitoring
-of transit.accessibility.cloud elevators). The iOS repo's docs are the baseline
-for requirements and architecture (see [README.md](README.md)); this document
+of transit.accessibility.cloud elevators). The central Hissi repo holds the
+requirements and the shared architecture (see [README.md](README.md)); this
+document
 records the Android-specific decisions and divergences. Status: in progress — phases 1
 (bootstrap), 2 (core port) and 3 (phone app v1 incl. detail view, nearby,
 onboarding sheets and favorites reordering) merged via PR #13, phase 4 (one
@@ -28,10 +29,10 @@ task, see `android-distribution.md`). Tracked in issue #8.
   (actor/`Codable`/Swift-concurrency interop friction, Gradle in the Xcode build
   chain) — extraction remains possible later if drift ever hurts.
 - **Separate repo** (since 2026-09-30, previously an `android/` Gradle root in
-  the iOS monorepo). Seed catalog, generator scripts and the seed-drift workflow
+  the iOS monorepo). Seed catalog, generator scripts and the Seed update workflow
   stay in Hissi-iOS; the seed and the test fixtures are copied here per release
   (see the top-level README). Requirements and architecture docs are not
-  duplicated — Hissi-iOS/docs is the baseline.
+  duplicated — they live in the central Hissi repo.
 - **Wear OS: decide after v1.** Nothing in the v1 architecture depends on it
   (`:core` is platform-free). Notification mirroring to paired watches covers the
   basic glanceable need for free.
