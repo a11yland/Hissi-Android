@@ -2,10 +2,10 @@ package com.a11yland.hissi.ui
 
 import android.content.Context
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.HelpCenter
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -36,8 +36,9 @@ val LocalDarkTheme = staticCompositionLocalOf { false }
 
 fun StatusIcon.vector(): ImageVector = when (this) {
     StatusIcon.CheckmarkCircle -> Icons.Filled.CheckCircle
-    StatusIcon.WarningTriangle -> Icons.Filled.Warning
-    StatusIcon.QuestionmarkCircle -> Icons.AutoMirrored.Filled.Help
+    // Rounded: the heavier cross of the two, closer to the iOS and web mark.
+    StatusIcon.Xmark -> Icons.Rounded.Close
+    StatusIcon.QuestionmarkSquare -> Icons.Filled.HelpCenter
     StatusIcon.Star -> Icons.Filled.Star
 }
 

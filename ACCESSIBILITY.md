@@ -19,8 +19,9 @@ this target.
 
 What the code already does:
 
-- **Status is never colour alone.** Every status has its own shape (check
-  circle, warning triangle, question mark; `core/.../StatusIcon.kt`,
+- **Status is never colour alone.** Every status has its own shape — a
+  filled circle with a check, a cross, a filled square with a question mark,
+  the same three as on iOS and the website (`core/.../StatusIcon.kt`,
   `ui/StatusUi.kt`) and a status word ("In Betrieb", "Außer Betrieb", "Status
   unbekannt"). An unknown status is never shown as working
   (`core/.../ElevatorSummary.kt`), and stale data gets its own warning
@@ -130,7 +131,7 @@ What the code already does:
 - **Permissions in context.** Location and notification prompts only appear
   after a tap on the matching control, never on launch.
 
-Not present: a Wear OS module (see [Hissi-Web#23](https://github.com/a11yland/Hissi-Web/issues/23)), Compose UI tests, Accessibility Test
+Not present: a Wear OS module (see [Hissi#13](https://github.com/a11yland/Hissi/issues/13)), Compose UI tests, Accessibility Test
 Framework checks, Android lint in CI.
 
 ## Supported environments
@@ -142,12 +143,12 @@ Framework checks, Android lint in CI.
 - Assistive technology the code is designed for: TalkBack, Switch Access,
   Voice Access, system font size and display size. None of them is covered by
   automated tests yet; checks are manual.
-- Not supported: Wear OS ([Hissi-Web#23](https://github.com/a11yland/Hissi-Web/issues/23)), tablets/foldables with a dedicated layout,
+- Not supported: Wear OS ([Hissi#13](https://github.com/a11yland/Hissi/issues/13)), tablets/foldables with a dedicated layout,
   hardware-keyboard navigation as a tested path.
 
 ## Known barriers
 
-All open items are tracked as [issues with the `a11y` and `Android` labels in Hissi-Web](https://github.com/a11yland/Hissi-Web/issues?q=is%3Aissue+is%3Aopen+label%3Aa11y+label%3AAndroid), where the issues of both apps and the website are tracked.
+All open items are tracked as [issues with the `a11y` and `Android` labels in a11yland/Hissi](https://github.com/a11yland/Hissi/issues?q=is%3Aissue+is%3Aopen+label%3Aa11y+label%3AAndroid), the tracker of both apps.
 
 Unverified items are marked as such; please report what you find.
 
@@ -163,7 +164,7 @@ Unverified items are marked as such; please report what you find.
 - Reordering favorites without assistive technology requires a long-press
   drag; there is no single-pointer or keyboard alternative outside the
   TalkBack/Switch Access custom actions (`ui/ContentScreen.kt`
-  `FavoritesContent`). 2.5.7, 2.1.1.
+  `FavoritesContent`). 2.5.7, 2.1.1. [Hissi#14](https://github.com/a11yland/Hissi/issues/14).
 - Focus indication relies on Material defaults; hardware-keyboard and Switch
   Access navigation have not been tested. 2.4.7, 2.4.11, 2.4.13.
 
@@ -178,9 +179,10 @@ Unverified items are marked as such; please report what you find.
 - No automated accessibility checks: CI runs `./gradlew test
   :app:assembleDebug` only, without Compose UI tests, Accessibility Test
   Framework or Android lint (`.github/workflows/ci.yml`).
+  [Hissi#15](https://github.com/a11yland/Hissi/issues/15).
 
-Related issues: [Hissi-Web#12](https://github.com/a11yland/Hissi-Web/issues/12) (OpenStreetMap as the map default)
-touches the map snippet; [Hissi-Web#23](https://github.com/a11yland/Hissi-Web/issues/23) (Wear OS) would need its own accessibility review. Closed #1 (the
+Related issues: [Hissi#2](https://github.com/a11yland/Hissi/issues/2) (OpenStreetMap as the map default)
+touches the map snippet; [Hissi#13](https://github.com/a11yland/Hissi/issues/13) (Wear OS) would need its own accessibility review. Closed #1 (the
 search field could not be left) is fixed by the close button and Back
 handling in `ui/ContentScreen.kt`.
 
@@ -199,7 +201,8 @@ handling in `ui/ContentScreen.kt`.
   (text 4.5:1 minimum, 7:1 preferred; non-text 3:1).
 - Text uses the Material type scale (`sp`). Avoid fixed heights and
   `maxLines = 1` on text that can grow; use `heightIn(min = …)`.
-- Interactive targets are at least 24 dp (AA), preferably 44 dp or more.
+- Interactive targets are at least 24 dp (AA floor); the goal is 44 dp
+  (2.5.5, AAA). Track anything below 44 as a known barrier.
 - Gestures (drag, long press, pull) need a single-tap or accessibility-action
   alternative.
 - Status changes that appear without focus moving (errors, loading, results)
@@ -209,9 +212,10 @@ handling in `ui/ContentScreen.kt`.
 
 ## Reporting process
 
-Report barriers at https://github.com/a11yland/Hissi-Web/issues — the central tracker for both
-apps and the website. **Every accessibility issue must have the `a11y` label,
-plus `Android` for this app,** so it can be found
+Report barriers at https://github.com/a11yland/Hissi/issues — the tracker for both apps (website
+problems go to https://github.com/a11yland/Hissi-Web/issues). **Every
+accessibility issue must have the `a11y` label, plus `Android` when only this
+app is affected,** so it can be found
 and triaged. If you cannot set labels yourself, start the title with "a11y:"
 and a maintainer will add the label.
 
