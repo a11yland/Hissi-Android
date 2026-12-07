@@ -28,7 +28,13 @@
 
     <string name="updating_status">Status wird aktualisiert …</string>
     <string name="search_failed">Suche fehlgeschlagen.</string>
-    <string name="refresh_failed">Ein oder mehrere Aufzüge konnten nicht abgerufen werden.</string>
+    <string name="refresh_failed_all">Aktualisierung fehlgeschlagen</string>
+    <plurals name="refresh_failed_some">
+        <item quantity="one">%1$d Aufzug nicht aktualisiert</item>
+        <item quantity="other">%1$d Aufzüge nicht aktualisiert</item>
+    </plurals>
+    <string name="refresh_failed_last_status">Letzter Stand: %1$s</string>
+    <string name="refresh_failed_no_status">Noch kein Status bekannt.</string>
     <string name="error_title">Fehler</string>
     <string name="no_results">Keine Ergebnisse für „%1$s“</string>
 

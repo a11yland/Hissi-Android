@@ -9,6 +9,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -166,10 +167,12 @@ class SeedFavoriteResolutionTest {
         assertEquals(true, resolved["fasta-42"]?.isWorking)
     }
 
-    // Created from a seed preview on first launch, before any catalog: the
-    // id is live already; the seed answers until the targeted fetch does.
+    // A failed targeted fetch answers for no one — not even from the seed,
+    // whose records share the live ids but carry no status. Otherwise every
+    // favorite would drop to "unbekannt" after a failed poll (reopening the
+    // app after a while) instead of keeping its last known status.
     @Test
-    fun seedFavoriteWithoutAnyNetworkResolvesFromTheSeedUnknown() = runTest {
+    fun failedFetchAnswersForNoOneInsteadOfTheSeed() = runTest {
         val catalog = cache(
             BuildStub(listOf(null)), tempCacheFile(),
             seed = listOf(seedRecord(id = "456")),
@@ -177,9 +180,28 @@ class SeedFavoriteResolutionTest {
         )
 
         val resolved = catalog.equipment(setOf("fasta-42", "456"))
-        assertNull(resolved["456"]?.isWorking)
-        assertEquals("Teststadt", resolved["456"]?.stationName)
-        assertEquals("456", resolved["fasta-42"]?.id)
+        assertTrue(resolved.isEmpty())
+    }
+
+    // End to end: the refresher keeps the previous status of a favorite the
+    // failed fetch didn't answer and reports it as failed.
+    @Test
+    fun failedFetchKeepsTheLastKnownStatus() = runTest {
+        val catalog = cache(
+            BuildStub(listOf(null)), tempCacheFile(),
+            seed = listOf(seedRecord(id = "456")),
+        )
+        val since = System.currentTimeMillis() - 3_600_000
+        val favorite = MonitoredElevator(
+            id = "456", stationId = "900000001", elevatorId = "456",
+            stationName = "Teststadt", elevatorDescription = "Straße ↔ Bahnsteig",
+            isWorking = false, lastCheckedEpochMillis = since, statusSinceEpochMillis = since,
+        )
+        val sources = StatusSources(equipment = catalog::equipment, metadataIsComplete = true)
+
+        val result = ElevatorRefresher.refreshAll(listOf(favorite), sources = sources)
+        assertEquals(listOf(favorite), result.elevators)
+        assertEquals(setOf("456"), result.failedStations)
     }
 
     // No Swift counterpart (URLSession); here the targeted path is cheap to

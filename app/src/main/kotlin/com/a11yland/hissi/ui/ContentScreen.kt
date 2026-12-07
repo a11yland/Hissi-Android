@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SwapVert
@@ -52,6 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
@@ -74,6 +76,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
@@ -91,6 +94,7 @@ import com.a11yland.hissi.alerts.alertBody
 import com.a11yland.hissi.alerts.alertTitle
 import com.a11yland.hissi.core.FavoritesOrder
 import com.a11yland.hissi.core.MonitoredElevator
+import com.a11yland.hissi.core.RefreshFailureNotice
 import com.a11yland.hissi.core.RefreshInterval
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -203,17 +207,19 @@ fun ContentScreen(
     }
 
     // Selection feedback on favorite add/remove (the count only changes
-    // then), error feedback when a refresh fails — routine polls stay silent.
+    // then), error feedback when a refresh announces its failure — a routine
+    // poll that fails again stays silent (RefreshFailureNotice.shouldAnnounce).
     // Mirrors the iOS sensoryFeedback wiring.
     val haptics = LocalHapticFeedback.current
-    val monitorErrorRes by monitor.errorRes.collectAsState()
+    val monitorAnnouncement by monitor.refreshAnnouncement.collectAsState()
+    val failureNotice by monitor.failureNotice.collectAsState()
     LaunchedEffect(Unit) {
         snapshotFlow { favorites.size }
             .drop(1)
             .collect { haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     }
-    LaunchedEffect(monitorErrorRes) {
-        if (monitorErrorRes != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+    LaunchedEffect(monitorAnnouncement) {
+        if (monitorAnnouncement?.failure != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
     }
 
     selected?.let { pushed ->
@@ -409,6 +415,9 @@ fun ContentScreen(
                 mode = mode,
                 lastChecked = favorites.mapNotNull { it.lastChecked }.maxOrNull(),
             )
+            if (mode == Mode.Favorites) {
+                failureNotice?.let { RefreshFailureCard(it) }
+            }
             when (mode) {
                 Mode.Favorites -> FavoritesContent(
                     monitor = monitor,
@@ -521,7 +530,6 @@ private fun FavoritesContent(
 ) {
     val favorites by monitor.favorites.collectAsState()
     val isRefreshing by monitor.isLoading.collectAsState()
-    val errorRes by monitor.errorRes.collectAsState()
     val scope = rememberCoroutineScope()
 
     if (favorites.isEmpty()) {
@@ -581,15 +589,18 @@ private fun FavoritesContent(
     }
 
     // A refresh's outcome (MonitorViewModel.refreshAnnouncement): the change
-    // in the notification's words, or "no change" after a manual refresh.
+    // in the notification's words, "no change" after a manual refresh, and
+    // the failure notice when it appears or the user asked.
     val refreshAnnouncement by monitor.refreshAnnouncement.collectAsState()
     LaunchedEffect(refreshAnnouncement) {
         val outcome = refreshAnnouncement ?: return@LaunchedEffect
         monitor.consumeRefreshAnnouncement()
-        announce(
-            outcome.alert?.let { "${alertTitle(context, it)}: ${alertBody(context, it)}" }
-                ?: context.getString(R.string.refresh_no_change),
+        val messages = listOfNotNull(
+            outcome.alert?.let { "${alertTitle(context, it)}: ${alertBody(context, it)}" },
+            if (outcome.noChange) context.getString(R.string.refresh_no_change) else null,
+            outcome.failure?.let { failureNoticeSpoken(context, it) },
         )
+        if (messages.isNotEmpty()) announce(messages.joinToString(" "))
     }
 
     // Back from a favorite's detail: scroll it into view if needed and hand
@@ -704,9 +715,6 @@ private fun FavoritesContent(
                     }
                 }
             }
-            errorRes?.let { res ->
-                item(key = "error") { RefreshError(res) }
-            }
         }
     }
 }
@@ -752,22 +760,55 @@ private val FavoritesOrder.labelRes: Int
         FavoritesOrder.MANUAL -> R.string.order_manual
     }
 
-// A failed refresh, under the list. Live region: the silent overlay would
-// otherwise never reach TalkBack users (mirrors the iOS announcement). The
-// poll time moved up next to the headline; the data attribution lives in
-// the about sheet, the one place that carries it.
+// A refresh couldn't reach some favorites: a fixed card above the list —
+// outside it, so it never covers a row and stays put while the list scrolls —
+// saying how many and how old their status is. One TalkBack element, and no
+// live region: its appearance is announced once by the refresh outcome
+// (MonitorViewModel.refreshAnnouncement), not by every failing poll. The
+// counterpart of the iOS failureNoticeView.
 @Composable
-private fun RefreshError(errorRes: Int) {
-    Text(
-        stringResource(errorRes),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
-        textAlign = TextAlign.Center,
+private fun RefreshFailureCard(notice: RefreshFailureNotice) {
+    val context = LocalContext.current
+    // The age moves on while the card stands.
+    val minute by produceState(0) {
+        while (true) {
+            delay(60_000)
+            value++
+        }
+    }
+    val (detail, spoken) = remember(notice, minute) {
+        failureNoticeDetail(context, notice, spoken = false) to failureNoticeSpoken(context, notice)
+    }
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-    )
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 8.dp)
+            .clearAndSetSemantics { contentDescription = spoken },
+    ) {
+        Row(modifier = Modifier.padding(12.dp)) {
+            Icon(
+                Icons.Filled.Warning,
+                contentDescription = null,
+                tint = staleWarningColor(),
+                modifier = Modifier.size(20.dp),
+            )
+            Column(modifier = Modifier.padding(start = 10.dp)) {
+                Text(
+                    failureNoticeTitle(context, notice),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
 
 // The alerts opt-in as a sheet behind the bell — the counterpart of the iOS

@@ -105,11 +105,12 @@ class NearbyWidget : GlanceAppWidget() {
         val stations = NearbyStations.nearest(fix.first, fix.second, records, limit = MAX_ROWS)
         if (stations.isEmpty()) return NearbyWidgetState.Located(emptyList())
         // Phase 2: live statuses for exactly these rows — free while the
-        // catalog cache is fresh, one request otherwise. What it doesn't
-        // answer keeps its snapshot status.
+        // catalog cache is fresh, one request otherwise. A failed request
+        // leaves them unknown rather than at the snapshot's possibly old
+        // status.
         val fresh = runCatching { catalog.equipment(NearbyStations.elevatorIds(stations)) }
             .getOrDefault(emptyMap())
-        return NearbyWidgetState.Located(NearbyStations.restated(stations, fresh))
+        return NearbyWidgetState.Located(NearbyStations.afterRefresh(stations, fresh))
     }
 
     // Any fix the system still holds, whatever its age — a stale position
