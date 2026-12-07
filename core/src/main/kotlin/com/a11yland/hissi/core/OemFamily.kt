@@ -5,7 +5,9 @@ package com.a11yland.hissi.core
 // force-stops the app when it is swiped from the recents and does not bring
 // it back after a reboot, which drops the WorkManager jobs — alerts and
 // widget refreshes simply stop. None of these switches is readable, so the
-// family only selects which setting the hint names (Hissi#27).
+// alerts section points these devices to the guide on hissi.app (Hissi#27).
+// Android only, no iOS counterpart: iOS has no third-party background
+// managers.
 enum class OemFamily {
     XIAOMI, // MIUI/HyperOS, incl. Redmi and POCO
     HUAWEI, // EMUI, Honor MagicOS
@@ -13,6 +15,10 @@ enum class OemFamily {
     VIVO, // Funtouch/OriginOS, incl. iQOO
     TRANSSION, // HiOS/XOS: Tecno, Infinix, itel
     ;
+
+    // The family's section in the guide on hissi.app. Permanent: released
+    // app versions link to it.
+    val anchor: String get() = name.lowercase()
 
     companion object {
         // Build.MANUFACTURER varies in case and, for Transsion, carries a

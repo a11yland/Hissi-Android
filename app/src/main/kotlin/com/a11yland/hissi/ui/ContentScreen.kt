@@ -2,6 +2,8 @@ package com.a11yland.hissi.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -769,7 +771,8 @@ private fun RefreshError(errorRes: Int) {
 }
 
 // The alerts opt-in as a sheet behind the bell — the counterpart of the iOS
-// LiveStatusSheet: one card, sized to its content.
+// LiveStatusSheet: one card, sized to its content. Scrollable for the heights
+// a hint with its buttons does not fit (landscape, large font).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AlertsSheet(enabled: Boolean, onSetEnabled: (Boolean) -> Unit, onDismiss: () -> Unit) {
@@ -780,6 +783,7 @@ private fun AlertsSheet(enabled: Boolean, onSetEnabled: (Boolean) -> Unit, onDis
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
         ) {

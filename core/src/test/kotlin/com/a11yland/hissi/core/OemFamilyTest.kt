@@ -16,7 +16,7 @@ class OemFamilyTest {
     }
 
     @Test
-    fun matchesSubBrandsThatReportTheirOwnName() {
+    fun matchesSubBrandNames() {
         assertEquals(OemFamily.XIAOMI, OemFamily.of("POCO"))
         assertEquals(OemFamily.XIAOMI, OemFamily.of("Redmi"))
         assertEquals(OemFamily.VIVO, OemFamily.of("iQOO"))
@@ -27,6 +27,14 @@ class OemFamilyTest {
         assertEquals(OemFamily.TRANSSION, OemFamily.of("TECNO MOBILE LIMITED"))
         assertEquals(OemFamily.TRANSSION, OemFamily.of("INFINIX MOBILITY LIMITED"))
         assertEquals(OemFamily.TRANSSION, OemFamily.of(" itel "))
+    }
+
+    @Test
+    fun anchorsAreTheLowercaseFamilyNames() {
+        assertEquals(
+            listOf("xiaomi", "huawei", "oppo", "vivo", "transsion"),
+            OemFamily.entries.map { it.anchor },
+        )
     }
 
     @Test
