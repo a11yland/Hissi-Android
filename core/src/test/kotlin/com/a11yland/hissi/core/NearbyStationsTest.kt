@@ -228,4 +228,38 @@ class NearbyStationsTest {
         val before = NearbyStations.nearest(latitude = 52.52, longitude = 13.41, catalog = catalog)
         assertContentEquals(before, NearbyStations.restated(before, emptyMap()))
     }
+
+    // A failed status request answers for no one. The rows then only have the
+    // snapshot's statuses, of any age — unknown, never an old "in Betrieb".
+    @Test
+    fun afterAFailedRefreshEveryStatusIsUnknown() {
+        val catalog = listOf(
+            equipment("A", 52.52, 13.41, id = "1", isWorking = true),
+            equipment("A", 52.52, 13.41, id = "2", isWorking = false),
+            equipment("B", 52.523, 13.41, id = "3", isWorking = true),
+        )
+        val before = NearbyStations.nearest(latitude = 52.52, longitude = 13.41, catalog = catalog)
+
+        val after = NearbyStations.afterRefresh(before, emptyMap())
+
+        assertContentEquals(before.map { it.name }, after.map { it.name })
+        assertContentEquals(before.map { it.distanceMeters }, after.map { it.distanceMeters })
+        assertContentEquals(before.map { s -> s.elevators.map { it.id } }, after.map { s -> s.elevators.map { it.id } })
+        assertEquals(listOf(2, 1), after.map { it.unknownCount })
+        assertEquals(listOf(ElevatorStatus.Unknown, ElevatorStatus.Unknown), after.map { it.status })
+    }
+
+    // An answer is folded in as before: what it doesn't resolve keeps its status.
+    @Test
+    fun afterAnAnsweredRefreshTheStatusesAreRestated() {
+        val catalog = listOf(
+            equipment("A", 52.52, 13.41, id = "1", isWorking = true),
+            equipment("A", 52.52, 13.41, id = "2", isWorking = true),
+        )
+        val before = NearbyStations.nearest(latitude = 52.52, longitude = 13.41, catalog = catalog)
+        val fresh = mapOf("1" to equipment("A", 52.52, 13.41, id = "1", isWorking = false))
+
+        assertContentEquals(NearbyStations.restated(before, fresh), NearbyStations.afterRefresh(before, fresh))
+        assertEquals(0, NearbyStations.afterRefresh(before, fresh)[0].unknownCount)
+    }
 }
