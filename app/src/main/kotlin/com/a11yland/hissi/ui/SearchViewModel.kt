@@ -111,13 +111,14 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
 
     // Phase 2 of the nearby suggestions: one targeted request over exactly the
     // shown stations' elevators (free while the catalog cache is fresh),
-    // folded back via restated — only statuses change, never names, distances
-    // or order.
+    // folded back via afterRefresh — only statuses change, never names,
+    // distances or order. A failed request leaves them unknown rather than at
+    // the snapshot's possibly old status.
     suspend fun restatedNearby(
         stations: List<NearbyStations.Station>,
     ): List<NearbyStations.Station> {
         val fresh = container.catalog().equipment(NearbyStations.elevatorIds(stations))
-        return NearbyStations.restated(stations, fresh)
+        return NearbyStations.afterRefresh(stations, fresh)
     }
 
     // Called debounced on every query change; the caller cancels the previous

@@ -26,7 +26,13 @@
 
     <string name="updating_status">Updating status …</string>
     <string name="search_failed">Search failed.</string>
-    <string name="refresh_failed">One or more elevators could not be refreshed.</string>
+    <string name="refresh_failed_all">Refresh failed</string>
+    <plurals name="refresh_failed_some">
+        <item quantity="one">%1$d elevator not refreshed</item>
+        <item quantity="other">%1$d elevators not refreshed</item>
+    </plurals>
+    <string name="refresh_failed_last_status">Last known status: %1$s</string>
+    <string name="refresh_failed_no_status">No status known yet.</string>
     <string name="error_title">Error</string>
     <string name="no_results">No results for “%1$s”</string>
 
@@ -132,6 +138,11 @@
     <string name="alerts_denied">Notifications are off – allow them in Settings.</string>
     <string name="alerts_battery_hint">For alerts to arrive reliably, exempt Hissi from battery optimization.</string>
     <string name="alerts_battery_open">Open battery settings</string>
+    <string name="alerts_oem_hint">On this device the system can stop Hissi in the background – then no alerts arrive. The guide shows how to prevent that.</string>
+    <string name="alerts_oem_guide">Open guide</string>
+    <string name="alerts_oem_guide_url">https://hissi.app/en/support/android/#%1$s</string>
+    <string name="alerts_oem_open">Open App info</string>
+    <string name="alerts_oem_hide">Hide</string>
     <string name="alert_broke_title">Elevator out of service</string>
     <string name="alert_repaired_title">Elevator back in service</string>
     <string name="alert_and_more">%1$s and %2$d more</string>

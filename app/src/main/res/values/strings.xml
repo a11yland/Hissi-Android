@@ -28,7 +28,13 @@
 
     <string name="updating_status">Status wird aktualisiert …</string>
     <string name="search_failed">Suche fehlgeschlagen.</string>
-    <string name="refresh_failed">Ein oder mehrere Aufzüge konnten nicht abgerufen werden.</string>
+    <string name="refresh_failed_all">Aktualisierung fehlgeschlagen</string>
+    <plurals name="refresh_failed_some">
+        <item quantity="one">%1$d Aufzug nicht aktualisiert</item>
+        <item quantity="other">%1$d Aufzüge nicht aktualisiert</item>
+    </plurals>
+    <string name="refresh_failed_last_status">Letzter Stand: %1$s</string>
+    <string name="refresh_failed_no_status">Noch kein Status bekannt.</string>
     <string name="error_title">Fehler</string>
     <string name="no_results">Keine Ergebnisse für „%1$s“</string>
 
@@ -135,6 +141,11 @@
     <string name="alerts_denied">Benachrichtigungen sind deaktiviert – erlaube sie in den Einstellungen.</string>
     <string name="alerts_battery_hint">Damit Alarme zuverlässig ankommen, nimm Hissi von der Akku-Optimierung aus.</string>
     <string name="alerts_battery_open">Akku-Optimierung öffnen</string>
+    <string name="alerts_oem_hint">Auf diesem Gerät kann das System Hissi im Hintergrund beenden – dann kommen keine Alarme. Die Anleitung zeigt, wie du das verhinderst.</string>
+    <string name="alerts_oem_guide">Anleitung öffnen</string>
+    <string name="alerts_oem_guide_url">https://hissi.app/support/android/#%1$s</string>
+    <string name="alerts_oem_open">App-Infos öffnen</string>
+    <string name="alerts_oem_hide">Ausblenden</string>
     <string name="alert_broke_title">Aufzug außer Betrieb</string>
     <string name="alert_repaired_title">Aufzug wieder in Betrieb</string>
     <string name="alert_and_more">%1$s und %2$d weitere</string>

@@ -75,7 +75,10 @@ comments in the catalog before bumping anything.
   `StatusMerge`), the status duration (`statusSince` on `Equipment` and
   `MonitoredElevator` — a real transition or null, never `updatedAt`; shown
   for disruptions only, `shownStatusSince`: the start of the span running
-  now when it agrees with the status. Upstream serves `current_status_span`
+  now when it agrees with the status — none when a later span has already
+  begun and ended, `currentSpan` then treats it as a span upstream never
+  closed. "Datenstand" (`lastUpdate`) is the newest of the record's
+  `updatedAt`, the span's `updatedAt` and its start, never the start alone. Upstream serves `current_status_span`
   empty and gives a running span a planned end a month ahead, so the
   targeted request selects the join `operational_status.status_spans` —
   the newest spans inline, `Elevator.inlineSpans` — and `joinTargeted`
@@ -90,7 +93,9 @@ comments in the catalog before bumping anything.
   `StationAliases` — Hbf/Hauptbahnhof, Bhf/Bf/Bahnhof —,
   `TransitClassification`), `NearbyStations`, `DisruptionAlert` transition
   rules, `StatusExpiry` (FR14a: the widget presents a status without a
-  successful check for four refresh intervals as unknown), `FavoritesOrdering` (default `BROKEN_FIRST`, "Störungen zuerst":
+  successful check for four refresh intervals as unknown), `AlertsHint` and
+  `OemFamily` (Android only: which hint the alerts section shows, and the
+  vendors whose autostart managers drop the job), `FavoritesOrdering` (default `BROKEN_FIRST`, "Störungen zuerst":
   out of service, unknown, working, newest first within each group; it
   depends on the statuses, so `FavoritesRepository.update` re-derives it on
   every write, a refresh included; `RECENTLY_ADDED`, the former default,
@@ -117,7 +122,10 @@ comments in the catalog before bumping anything.
   - `widget/`: Glance widgets `HissiWidget` (favorites, responsive sizes) and
     `NearbyWidget`.
   - `alerts/`: `DisruptionAlertsWorker` (periodic WorkManager job) and
-    `AlertNotifications` (one channel, one notification).
+    `AlertNotifications` (one channel, one notification). The hints under the
+    alerts toggle (`ui/AlertsSection.kt`) follow `AlertsHint` in `:core`;
+    devices of an `OemFamily` are pointed to the guide on hissi.app
+    (`alerts_oem_guide_url`, anchor per family — permanent paths).
 - **Data source:** transit.accessibility.cloud (Payload CMS, Bearer token):
   three flat collections (Elevators, StatusSpans, StopPlaces) fetched with
   depth=0 and joined locally; targeted `where[id][in]` fetch for favorites.

@@ -153,8 +153,8 @@ fun NearbySection(search: SearchViewModel, onSelect: (String) -> Unit) {
                 }
             }
             // Phase 2, fresh: setting Located above restarts this effect, so
-            // the rows are already on screen while the request is out. What
-            // it doesn't answer keeps its snapshot status.
+            // the rows are already on screen while the request is out. A
+            // failed request leaves them unknown (NearbyStations.afterRefresh).
             NearbyState.Located -> {
                 if (stations.isEmpty()) return@LaunchedEffect
                 isRefreshingStatus = true

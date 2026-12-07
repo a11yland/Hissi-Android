@@ -135,6 +135,24 @@ object NearbyStations {
         }
     }
 
+    // What a status refresh leaves on screen. It answers for no one when the
+    // request failed (CatalogCache.equipment): the rows then still carry the
+    // catalog snapshot's statuses, which may be days old, and nothing here
+    // says so — unlike the favorites, which keep theirs next to a failure
+    // notice and a check time. So they fall to unknown; an old "in Betrieb"
+    // is never shown as current. An answer, even a partial one, is folded in
+    // as before (restated).
+    fun afterRefresh(
+        stations: List<Station>,
+        fresh: Map<String, AccessibilityCloudClient.Equipment>,
+    ): List<Station> = if (fresh.isEmpty()) unconfirmed(stations) else restated(stations, fresh)
+
+    // The same rows with every status unknown.
+    fun unconfirmed(stations: List<Station>): List<Station> =
+        stations.map { station ->
+            station.copy(elevators = station.elevators.map { Station.Elevator(it.id, isWorking = null) })
+        }
+
     // Haversine over the mean earth radius — meter-accurate at city scale.
     fun distanceMeters(
         latitude1: Double, longitude1: Double,

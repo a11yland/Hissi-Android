@@ -259,9 +259,14 @@ object AccessibilityCloudClient {
                     .toSet(),
                 description = elevator.description,
                 isWorking = isWorking,
-                // "Stand": when the status last changed (span start), not
-                // when the record was last touched.
-                lastUpdateEpochMillis = (span?.start ?: span?.lastUpdate ?: elevator.lastUpdate)
+                // "Datenstand": the newest time the source wrote anything
+                // about this elevator — the record's or its span's
+                // updatedAt, or the span's start. Not the span's start
+                // alone: that is "seit", and a long disruption would then
+                // read as stale data (and a stale span as fresh).
+                // iOS: AccessibilityCloudClient.latest.
+                lastUpdateEpochMillis = listOfNotNull(elevator.lastUpdate, span?.lastUpdate, span?.start)
+                    .maxOrNull()
                     ?.toEpochMilli(),
                 statusSinceEpochMillis = statusSince(isWorking, span, now)?.toEpochMilli(),
                 stateExplanation = if (isWorking == false) span?.reason else null,
@@ -293,11 +298,25 @@ object AccessibilityCloudClient {
 
     // The span that covers `now`: already started (or no start) and not yet
     // ended (or no end). Several matches ⇒ the latest start wins.
-    fun currentSpan(spans: List<StatusSpan>, now: Instant = Instant.now()): StatusSpan? = spans
-        .filter { span ->
-            (span.start?.let { it <= now } ?: true) && (span.end?.let { it > now } ?: true)
+    // A covering span that a later span has superseded — one that started
+    // after it and already lies in the past — is a span upstream never
+    // closed, not the status running now: the lift was repaired and broke
+    // again in between (seen 2026-11-29 at Pankow-Heinersdorf, "seit 4
+    // Monaten" for an outage that began that day). Then nothing covers now.
+    fun currentSpan(spans: List<StatusSpan>, now: Instant = Instant.now()): StatusSpan? {
+        val running = spans
+            .filter { span ->
+                (span.start?.let { it <= now } ?: true) && (span.end?.let { it > now } ?: true)
+            }
+            .maxByOrNull { it.start ?: Instant.MIN }
+            ?: return null
+        val runningStart = running.start ?: Instant.MIN
+        val superseded = spans.any { span ->
+            val start = span.start ?: return@any false
+            start > runningStart && start <= now
         }
-        .maxByOrNull { it.start ?: Instant.MIN }
+        return if (superseded) null else running
+    }
 
     // "de:11000:900193002" → "900193002"; falls back to the raw id.
     fun stationNumber(mainIdentifier: String?): String {
