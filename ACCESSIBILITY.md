@@ -73,9 +73,11 @@ What the code already does:
   the app and in the widgets. Nearby rows and widget texts allow two lines for
   names and status; recent-search chips and the map snippet have minimum, not
   fixed, heights; the detail screen's station name wraps as a headline below
-  the app bar; the about sheet and the detail screen scroll.
+  the app bar; the about sheet, the alerts sheet and the detail screen scroll,
+  and the buttons under an alerts hint wrap.
 - **Target size.** Material icon buttons and text buttons use the 48 dp
-  minimum, including the "Einstellungen öffnen" and battery-settings actions;
+  minimum, including the "Einstellungen öffnen" and battery-settings actions
+  and the three actions of the vendor-autostart hint;
   the about sheet link rows are at least 48 dp tall. The pinned action above
   the search field, the nearby opt-in button and the recent-search chips
   (including their remove button) are at least 44 dp tall on purpose (2.5.5,

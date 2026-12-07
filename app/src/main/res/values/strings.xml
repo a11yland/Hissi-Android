@@ -135,6 +135,11 @@
     <string name="alerts_denied">Benachrichtigungen sind deaktiviert – erlaube sie in den Einstellungen.</string>
     <string name="alerts_battery_hint">Damit Alarme zuverlässig ankommen, nimm Hissi von der Akku-Optimierung aus.</string>
     <string name="alerts_battery_open">Akku-Optimierung öffnen</string>
+    <string name="alerts_oem_hint">Auf diesem Gerät kann das System Hissi im Hintergrund beenden – dann kommen keine Alarme. Die Anleitung zeigt, wie du das verhinderst.</string>
+    <string name="alerts_oem_guide">Anleitung öffnen</string>
+    <string name="alerts_oem_guide_url">https://hissi.app/support/android/#%1$s</string>
+    <string name="alerts_oem_open">App-Infos öffnen</string>
+    <string name="alerts_oem_hide">Ausblenden</string>
     <string name="alert_broke_title">Aufzug außer Betrieb</string>
     <string name="alert_repaired_title">Aufzug wieder in Betrieb</string>
     <string name="alert_and_more">%1$s und %2$d weitere</string>
