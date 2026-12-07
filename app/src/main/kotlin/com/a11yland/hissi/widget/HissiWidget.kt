@@ -173,12 +173,12 @@ private fun NoFavorites(modifier: GlanceModifier) {
     }
 }
 
-// The all-clear, shared by every size (and the nearby widget): the app's
-// mark large and the verdict in one line, in the status pair — the same
-// wording every other surface speaks. The launcher foreground carries the
+// The all-clear, shared by every size: the app's mark large and the verdict
+// in one line, in the status pair — the same wording every other surface
+// speaks. The launcher foreground carries the
 // adaptive icon's safe-zone padding, hence the generous size.
 @Composable
-internal fun AllClear(label: String, markSize: androidx.compose.ui.unit.Dp, modifier: GlanceModifier) {
+private fun AllClear(label: String, markSize: androidx.compose.ui.unit.Dp, modifier: GlanceModifier) {
     Column(
         modifier = modifier.semantics { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
