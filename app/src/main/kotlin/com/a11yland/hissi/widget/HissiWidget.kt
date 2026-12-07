@@ -93,12 +93,18 @@ class HissiWidget : GlanceAppWidget() {
         val stored = container.favorites.load()
         // Written within the reuse window (the app's refresh is what
         // triggered this reload) the store answers without a fetch.
-        if (stored.isEmpty() || FavoritesRefresher.freshEnough(stored)) return stored
-        val elevators = runCatching { FavoritesRefresher.refreshAll(container).elevators }
-            .getOrDefault(stored)
-        // The fallback above may be hours old, and the tile shows no time:
-        // a status without a successful check for too long is presented as
-        // unknown (FR14a). Only what is drawn — the store keeps the values.
+        val elevators = if (stored.isEmpty() || FavoritesRefresher.freshEnough(stored)) {
+            stored
+        } else {
+            runCatching { FavoritesRefresher.refreshAll(container).elevators }.getOrDefault(stored)
+        }
+        // Either way a status may be hours old, and the tile shows no time:
+        // the fallback after a failed fetch, and — in a store that counts as
+        // fresh because the refresh reached the others — a favorite it did
+        // not reach, which keeps its old check time. A status without a
+        // successful check for too long is presented as unknown (FR14a),
+        // each elevator by its own check. Only what is drawn — the store
+        // keeps the values.
         return StatusExpiry.apply(elevators, asOf = Instant.now())
     }
 }
