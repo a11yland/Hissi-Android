@@ -15,6 +15,9 @@ import java.time.Instant
  * it; a failed refresh keeps the old value) — not `lastUpdated`, which is the
  * source's own freshness and has its own warning (`isDataStale`, FR9).
  *
+ * The nearby widget has no per-elevator check time and expires as a whole
+ * by its last successful status request (FR19c, `applyNearby`).
+ *
  * Pure, unit-tested; the widgets apply it when they render. The app's own
  * list doesn't: it shows "Geprüft vor …" instead (FR9). Unlike an iOS
  * timeline, Glance cannot schedule the flip ahead — a widget turns to
@@ -26,7 +29,7 @@ object StatusExpiry {
         // carries no evidence of its age either way and stays as it is.
         if (elevator.isWorking == null) return false
         val checked = elevator.lastCheckedEpochMillis ?: return false
-        return asOf.toEpochMilli() - checked >= RefreshInterval.statusExpiry.inWholeMilliseconds
+        return isPastLimit(checked, asOf)
     }
 
     // The elevators as a surface may present them at `asOf`: expired ones
@@ -45,4 +48,24 @@ object StatusExpiry {
                 )
             }
         }
+
+    // The nearby widget (FR19c). Its rows carry no check time per elevator,
+    // so the clock is the last successful nearby status request: once that
+    // is as old as the limit, every station reads as unknown — names,
+    // distances and order stay. Unlike a favorite, no request time at all
+    // counts as expired: the rows then carry nothing but the catalog
+    // snapshot's statuses, which nobody confirmed for this widget (D3).
+    fun isNearbyExpired(lastRequestEpochMillis: Long?, asOf: Instant): Boolean =
+        lastRequestEpochMillis == null || isPastLimit(lastRequestEpochMillis, asOf)
+
+    fun applyNearby(
+        stations: List<NearbyStations.Station>,
+        lastRequestEpochMillis: Long?,
+        asOf: Instant,
+    ): List<NearbyStations.Station> =
+        if (isNearbyExpired(lastRequestEpochMillis, asOf)) NearbyStations.unconfirmed(stations) else stations
+
+    // A time ahead of the clock (clock change) is not old.
+    private fun isPastLimit(epochMillis: Long, asOf: Instant): Boolean =
+        asOf.toEpochMilli() - epochMillis >= RefreshInterval.statusExpiry.inWholeMilliseconds
 }

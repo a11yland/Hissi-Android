@@ -128,6 +128,11 @@ What the code already does:
   long it has held, units written out — "…, Außer Betrieb seit 3 Tagen"), never show a false all-clear, and draw only palette
   colours (`widget/WidgetColors.kt`), not the wallpaper-derived dynamic
   colours, so every pair on the tile is covered by `PaletteTest`.
+  They show no time, so a status without a successful check for two hours
+  is shown and spoken as unknown (`core/.../StatusExpiry.kt`): per elevator
+  in the favorites widget, every station at once in the nearby widget,
+  whose clock is its last successful status request. Glance cannot
+  schedule this: the tile changes on its next render.
 - **Permissions in context.** Location and notification prompts only appear
   after a tap on the matching control, never on launch.
 

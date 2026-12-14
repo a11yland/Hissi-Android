@@ -92,8 +92,11 @@ comments in the catalog before bumping anything.
   and widget and for "Datenstand"/"Geprüft" alike), search (`SearchGrouping`, `SearchHighlight`,
   `StationAliases` — Hbf/Hauptbahnhof, Bhf/Bf/Bahnhof —,
   `TransitClassification`), `NearbyStations`, `DisruptionAlert` transition
-  rules, `StatusExpiry` (FR14a: the widget presents a status without a
-  successful check for four refresh intervals as unknown), `AlertsHint` and
+  rules, `StatusExpiry` (FR14a: the favorites widget presents a status
+  without a successful check for four refresh intervals as unknown; FR19c:
+  the nearby widget shows every station as unknown once its last successful
+  status request, kept in `data/NearbyWidgetRepository`, is that old —
+  applied on render, Glance cannot schedule the flip), `AlertsHint` and
   `OemFamily` (Android only: which hint the alerts section shows, and the
   vendors whose autostart managers drop the job), `FavoritesOrdering` (default `BROKEN_FIRST`, "Störungen zuerst":
   out of service, unknown, working, newest first within each group; it
@@ -109,7 +112,8 @@ comments in the catalog before bumping anything.
     schemes, session-only theme override, provides `LocalDarkTheme`.
   - `data/`: `AppContainer` (hand-wired singletons, no DI framework; created in
     `HissiApplication`), DataStore-backed repositories (favorites, recents,
-    onboarding, alerts), `FavoritesRefresher` (the single refresh path for app,
+    onboarding, alerts, the nearby widget's last status request),
+    `FavoritesRefresher` (the single refresh path for app,
     widgets and alert worker; the stored favorites double as status cache).
   - `ui/`: one screen, no navigation library. `ContentScreen` switches between
     favorites, recents (with `NearbySection`) and search results based on

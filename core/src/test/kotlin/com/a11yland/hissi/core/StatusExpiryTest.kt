@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 
 // Ported from HissiTests/Tests/StatusExpiryTests.swift (FR14a), without the
@@ -81,5 +82,52 @@ class StatusExpiryTest {
     @Test
     fun checkInTheFutureIsNotExpired() {
         assertFalse(StatusExpiry.isExpired(elevator("A", true, -600_000), now))
+    }
+
+    // FR19c: the nearby widget expires as a whole, by its last successful
+    // status request.
+    private val nearby = listOf(
+        NearbyStations.Station(
+            name = "S+U Alexanderplatz",
+            distanceMeters = 120.0,
+            elevators = listOf(
+                NearbyStations.Station.Elevator("1", true),
+                NearbyStations.Station.Elevator("2", false),
+            ),
+        ),
+        NearbyStations.Station(
+            name = "U Klosterstr.",
+            distanceMeters = 940.0,
+            elevators = listOf(NearbyStations.Station.Elevator("3", true)),
+        ),
+    )
+
+    @Test
+    fun nearbyWithinTheLimitStays() {
+        val requested = now.toEpochMilli() - limitMillis + 1000
+        assertFalse(StatusExpiry.isNearbyExpired(requested, now))
+        assertEquals(nearby, StatusExpiry.applyNearby(nearby, requested, now))
+    }
+
+    // The old "in Betrieb" the rule exists for — and the old disruption with
+    // it; names, distances and order stay.
+    @Test
+    fun nearbyAtTheLimitBecomesUnknown() {
+        val expired = StatusExpiry.applyNearby(nearby, now.toEpochMilli() - limitMillis, now)
+        assertEquals(nearby.map { it.name to it.distanceMeters }, expired.map { it.name to it.distanceMeters })
+        assertEquals(listOf(ElevatorStatus.Unknown, ElevatorStatus.Unknown), expired.map { it.status })
+        assertEquals(listOf(2, 1), expired.map { it.unknownCount })
+    }
+
+    // No successful request yet: the rows hold only the snapshot's statuses.
+    @Test
+    fun nearbyWithoutARequestIsUnknown() {
+        assertTrue(StatusExpiry.isNearbyExpired(null, now))
+        assertEquals(NearbyStations.unconfirmed(nearby), StatusExpiry.applyNearby(nearby, null, now))
+    }
+
+    @Test
+    fun nearbyRequestInTheFutureIsNotExpired() {
+        assertFalse(StatusExpiry.isNearbyExpired(now.toEpochMilli() + 600_000, now))
     }
 }
