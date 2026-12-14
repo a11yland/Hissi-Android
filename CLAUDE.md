@@ -13,8 +13,8 @@ widgets, WorkManager.
 
 It is the Android port of [Hissi-iOS](https://github.com/a11yland/Hissi-iOS),
 whose `Shared/` folder `:core` is ported from. Requirements, the parity
-matrix, the shared architecture, the contracts (transit API, seed catalog,
-favorites export) and the accessibility policy live in the central
+matrix, the shared architecture, the contracts (transit API, seed catalog)
+and the accessibility policy live in the central
 [Hissi](https://github.com/a11yland/Hissi) repo, checked out locally as
 `../Hissi/` (see `docs/README.md`); a change to shared behaviour updates
 those docs too. The privacy policy lives in Hissi-Web only; `PRIVACY.md` here
