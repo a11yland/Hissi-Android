@@ -115,8 +115,8 @@ into symbol/text variants like iOS), a second Glance widget "In der Nähe"
 (tagline, features, data links, privacy note, version).
 
 Deferred / decide later: Wear OS (app + Tiles + complications), Assistant App
-Actions (effectively dead; launcher shortcuts are done), favorites export
-(FR4b) and a backup/transfer story (FR4a — no `allowBackup` yet),
+Actions (effectively dead; launcher shortcuts are done), a backup/transfer
+story (FR4a — no `allowBackup` yet),
 a startable Live-Update surface on top of the alerts (hybrid), Android 16
 Live Updates styling.
 
