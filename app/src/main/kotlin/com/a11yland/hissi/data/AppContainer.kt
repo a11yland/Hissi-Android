@@ -82,6 +82,7 @@ class AppContainer(private val context: Context) {
     val recents: RecentsRepository by lazy { RecentsRepository(context) }
     val onboarding: OnboardingRepository by lazy { OnboardingRepository(context) }
     val alerts: AlertsRepository by lazy { AlertsRepository(context) }
+    val nearbyWidget: NearbyWidgetRepository by lazy { NearbyWidgetRepository(context) }
 
     // The bundled seed and the catalog need disk I/O, hence memoized suspend
     // accessors instead of lazy properties.

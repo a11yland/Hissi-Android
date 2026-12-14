@@ -47,9 +47,11 @@ import com.a11yland.hissi.R
 import com.a11yland.hissi.core.ElevatorStatus
 import com.a11yland.hissi.core.EquipmentCatalog
 import com.a11yland.hissi.core.NearbyStations
+import com.a11yland.hissi.core.StatusExpiry
 import com.a11yland.hissi.core.StatusIcon
 import com.a11yland.hissi.ui.currentLocation
 import com.a11yland.hissi.ui.hasLocationPermission
+import java.time.Instant
 import java.util.Locale
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -68,8 +70,9 @@ class NearbyWidgetReceiver : GlanceAppWidgetReceiver() {
 // Data: the catalog snapshot the app persisted (read-only — a widget never
 // kicks off the ~30 s build; before the app has built one the bundled seed
 // previews names with unknown statuses), then one targeted status request
-// over exactly the shown stations' elevators. A failed request keeps the
-// snapshot statuses: nearby is a suggestion, not a core flow.
+// over exactly the shown stations' elevators. A failed request leaves every
+// row unknown, and so does a last successful request older than two hours
+// (FR19c, StatusExpiry.applyNearby): the tile shows no time.
 class NearbyWidget : GlanceAppWidget() {
     companion object {
         private val SMALL = DpSize(110.dp, 110.dp)
@@ -110,7 +113,24 @@ class NearbyWidget : GlanceAppWidget() {
         // status.
         val fresh = runCatching { catalog.equipment(NearbyStations.elevatorIds(stations)) }
             .getOrDefault(emptyMap())
-        return NearbyWidgetState.Located(NearbyStations.afterRefresh(stations, fresh))
+        val now = Instant.now()
+        // An answer is the expiry's clock (FR19c). A fresh catalog cache
+        // answers without a request; its data is at most the cache TTL
+        // (10 minutes) older than this — far inside the two-hour limit.
+        if (fresh.isNotEmpty()) {
+            runCatching { container.nearbyWidget.markStatusRequest(now.toEpochMilli()) }
+        }
+        val lastRequest = runCatching { container.nearbyWidget.lastStatusRequest() }.getOrNull()
+        // Rows the widget shows carry no time, so an old "in Betrieb" must
+        // never pass for current (D3): without a successful request for four
+        // refresh intervals, every station reads as unknown. Glance cannot
+        // schedule that flip ahead like an iOS timeline entry — it lands on
+        // the next render, which the 30-minute update period triggers; a
+        // tile that is never drawn again (app force-stopped) keeps what it
+        // last showed.
+        return NearbyWidgetState.Located(
+            StatusExpiry.applyNearby(NearbyStations.afterRefresh(stations, fresh), lastRequest, now),
+        )
     }
 
     // Any fix the system still holds, whatever its age — a stale position
