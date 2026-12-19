@@ -122,8 +122,8 @@ What the code already does:
   layout.
 - **Language.** German (source) and English string resources, per-app
   language on Android 13+ (`res/xml/locales_config.xml`).
-- **Widgets.** Both Glance widgets (`widget/HissiWidget.kt`,
-  `widget/NearbyWidget.kt`) give every state one spoken sentence via
+- **Widgets.** The Glance widget (`widget/HissiWidget.kt`) gives every state
+  one spoken sentence via
   `contentDescription` (an elevator row: station, elevator, status and how
   long it has held, units written out — "…, Außer Betrieb seit 3 Tagen"), never show a false all-clear, and draw only palette
   colours (`widget/WidgetColors.kt`), not the wallpaper-derived dynamic

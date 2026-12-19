@@ -12,7 +12,6 @@ import com.a11yland.hissi.core.SeedCatalog
 import com.a11yland.hissi.core.StatusSources
 import com.a11yland.hissi.core.TransitApi
 import com.a11yland.hissi.widget.HissiWidget
-import com.a11yland.hissi.widget.NearbyWidget
 import io.ktor.client.engine.okhttp.OkHttp
 import java.io.File
 import java.util.Locale
@@ -74,7 +73,6 @@ class AppContainer(private val context: Context) {
     fun reloadWidgets() {
         appScope.launch {
             runCatching { HissiWidget().updateAll(context) }
-            runCatching { NearbyWidget().updateAll(context) }
         }
     }
 

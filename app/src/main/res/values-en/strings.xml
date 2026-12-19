@@ -151,10 +151,6 @@
     <string name="widget_description">Status of your monitored elevators.</string>
     <string name="widget_out_of_service">out of service</string>
     <string name="widget_unknown">unknown</string>
-    <string name="nearby_widget_name">Nearby</string>
-    <string name="nearby_widget_description">Stations with elevators within walking distance and their status.</string>
-    <string name="widget_location_allow">Allow location in the app</string>
-    <string name="widget_location_unavailable">Location unavailable</string>
     <string name="widget_more">+ %1$d more</string>
     <string name="summary_broken">%1$d out of service</string>
     <string name="summary_unknown">%1$d unknown</string>

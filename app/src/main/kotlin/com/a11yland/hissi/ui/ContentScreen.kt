@@ -122,7 +122,7 @@ fun ContentScreen(
     isDark: Boolean,
     onToggleAppearance: () -> Unit,
     // Incremented by the activity for every launch intent that asks for the
-    // nearby block (the nearby widget's tap); 0 means none.
+    // nearby block (the nearby launcher shortcut); 0 means none.
     nearbyRequests: Int = 0,
     monitor: MonitorViewModel = viewModel(factory = MonitorViewModel.Factory),
     search: SearchViewModel = viewModel(factory = SearchViewModel.Factory),

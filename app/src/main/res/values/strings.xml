@@ -154,10 +154,6 @@
     <string name="widget_description">Status der überwachten Aufzüge.</string>
     <string name="widget_out_of_service">außer Betrieb</string>
     <string name="widget_unknown">unbekannt</string>
-    <string name="nearby_widget_name">In der Nähe</string>
-    <string name="nearby_widget_description">Stationen mit Aufzug in Fußweite und ihr Status.</string>
-    <string name="widget_location_allow">Standort in der App erlauben</string>
-    <string name="widget_location_unavailable">Standort nicht verfügbar</string>
     <string name="widget_more">+ %1$d weitere</string>
     <string name="summary_broken">%1$d außer Betrieb</string>
     <string name="summary_unknown">%1$d unbekannt</string>

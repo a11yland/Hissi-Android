@@ -114,6 +114,11 @@ into symbol/text variants like iOS), a second Glance widget "In der Nähe"
 (`res/xml/shortcuts.xml`: nearby, favorites) and the about sheet in sections
 (tagline, features, data links, privacy note, version).
 
+The "In der Nähe" widget was removed with 1.6 (a11yland/Hissi#32): with the
+"while in use" permission Android gives a widget no position while the app is
+in the background, so the tile showed "Standort nicht verfügbar" most of the
+time. The nearby launcher shortcut remains.
+
 Deferred / decide later: Wear OS (app + Tiles + complications), Assistant App
 Actions (effectively dead; launcher shortcuts are done), a backup/transfer
 story (FR4a — no `allowBackup` yet),

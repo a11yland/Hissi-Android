@@ -51,21 +51,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/hissi_widget_info" />
         </receiver>
-
-        <!-- "In der Nähe": the stations within walking distance and their
-             lift status — the app's nearby block as a tile (iOS NearbyWidget).
-             Uses the location permission the app holds; it never asks itself. -->
-        <receiver
-            android:name=".widget.NearbyWidgetReceiver"
-            android:exported="false"
-            android:label="@string/nearby_widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/nearby_widget_info" />
-        </receiver>
     </application>
 
 </manifest>

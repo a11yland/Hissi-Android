@@ -119,8 +119,11 @@ comments in the catalog before bumping anything.
     from cached catalog or bundled seed, then live statuses). Map and Street
     View snippets use maps-compose in lite/display-only mode and hand off to
     the maps app.
-  - `widget/`: Glance widgets `HissiWidget` (favorites, responsive sizes) and
-    `NearbyWidget`.
+  - `widget/`: Glance widget `HissiWidget` (favorites, responsive sizes).
+    There is no nearby widget: Android gives a widget no location while the
+    app is in the background unless the user grants "Allow all the time"
+    (a11yland/Hissi#32); the nearby launcher shortcut opens the nearby block
+    instead.
   - `alerts/`: `DisruptionAlertsWorker` (periodic WorkManager job) and
     `AlertNotifications` (one channel, one notification). The hints under the
     alerts toggle (`ui/AlertsSection.kt`) follow `AlertsHint` in `:core`;

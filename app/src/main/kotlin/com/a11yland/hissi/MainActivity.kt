@@ -24,8 +24,9 @@ import com.a11yland.hissi.ui.LocalDarkTheme
 
 class MainActivity : ComponentActivity() {
     companion object {
-        // Set by the nearby widget's tap: open on the nearby block (locate and
-        // present the search) — the Android counterpart of AppDeepLink.nearby.
+        // Set by the nearby launcher shortcut (res/xml/shortcuts.xml): open on
+        // the nearby block (locate and present the search) — the Android
+        // counterpart of AppDeepLink.nearby.
         const val EXTRA_SHOW_NEARBY = "com.a11yland.hissi.SHOW_NEARBY"
     }
 
