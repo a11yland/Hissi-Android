@@ -83,16 +83,39 @@ object EquipmentCatalog {
             region = record.transitRegion,
         )
 
+    // How far an elevator may lie from its station before its coordinate
+    // counts as a data error. In the bundled seed every elevator but two is
+    // within 500 m of its station; the two are 5 km and 44 km off (issue
+    // a11yland/Hissi#12: a Leopoldplatz lift at Wittenbergplatz's coordinate
+    // put the whole station there in "In der Nähe"). The walking radius is
+    // the limit: an error below it cannot move a station out of reach.
+    const val STATION_COORDINATE_TOLERANCE_METERS = NearbyStations.WALKING_RADIUS_METERS
+
+    // Whether the record's own coordinate is too far from its station to be
+    // believed. Without a coordinate there is nothing to doubt. Pure,
+    // unit-tested.
+    fun isMisplaced(
+        equipment: AccessibilityCloudClient.Equipment,
+        station: SeedCatalog.Station,
+    ): Boolean {
+        val latitude = equipment.latitude ?: return false
+        val longitude = equipment.longitude ?: return false
+        return NearbyStations.distanceMeters(latitude, longitude, station.latitude, station.longitude) >
+            STATION_COORDINATE_TOLERANCE_METERS
+    }
+
     // The station's own coordinate (and region) for a record that has none —
-    // after the live centroid and the seed's siblings, never instead of them.
-    // Pure, unit-tested.
+    // after the live centroid and the seed's siblings, never instead of them —
+    // and for one whose coordinate is misplaced (isMisplaced): one wrong
+    // elevator must not move its station. Pure, unit-tested.
     fun stationCoordinated(
         equipment: AccessibilityCloudClient.Equipment,
         stationsById: Map<String, SeedCatalog.Station>,
     ): AccessibilityCloudClient.Equipment {
-        val needsCoordinate = equipment.latitude == null || equipment.longitude == null
-        if (!needsCoordinate && equipment.region != null) return equipment
         val station = stationsById[equipment.stationId] ?: return equipment
+        val needsCoordinate = equipment.latitude == null || equipment.longitude == null ||
+            isMisplaced(equipment, station)
+        if (!needsCoordinate && equipment.region != null) return equipment
         return equipment.copy(
             latitude = if (needsCoordinate) station.latitude else equipment.latitude,
             longitude = if (needsCoordinate) station.longitude else equipment.longitude,

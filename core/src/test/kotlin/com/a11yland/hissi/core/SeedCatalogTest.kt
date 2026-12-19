@@ -84,6 +84,30 @@ class SeedCatalogTest {
         val ids = records.map { it.id }.toSet()
         assertTrue(SeedCatalog.parseLegacyIds(data).values.all { it in ids })
     }
+
+    // Issue a11yland/Hissi#12 on the real data: whatever coordinates the
+    // generation picked up, no station is nearby from more than the walking
+    // radius plus the tolerance away — every station appears only where its
+    // own coordinate is. Catches a seed whose stations list no longer covers
+    // an elevator's station, and a tolerance that stopped applying.
+    @Test
+    fun bundledSeedPlacesEveryElevatorAtItsStation() {
+        val data = File("../app/src/main/assets/seed-catalog.json").readText()
+        val stations = SeedCatalog.parseStations(data)
+        val stationsById = stations.associateBy { it.stationId }
+        val merged = EquipmentCatalog.overlaid(live = emptyList(), seed = SeedCatalog.parse(data), stations = stations)
+        val strays = merged.filter { record ->
+            val station = stationsById[record.stationId]
+            station == null || EquipmentCatalog.isMisplaced(record, station)
+        }
+        assertTrue(strays.isEmpty(), "elevators away from their station: ${strays.map { it.id }}")
+        // The known upstream error, as long as the seed still has it:
+        // Leopoldplatz is not at Wittenbergplatz.
+        val atWittenbergplatz = NearbyStations.nearest(52.501781, 13.343567, merged, limit = 50)
+        assertTrue(atWittenbergplatz.none { it.name.startsWith("Leopoldplatz") })
+        val atLeopoldplatz = NearbyStations.nearest(52.546493, 13.359395, merged, limit = 50)
+        assertEquals("Leopoldplatz (Berlin)", atLeopoldplatz.first().name)
+    }
 }
 
 class CatalogOverlayTest {
@@ -164,6 +188,103 @@ class CatalogOverlayTest {
         val wernau = merged.first { it.id == "4011" }
         assertEquals(48.6890, wernau.latitude)
         assertEquals(TransitRegion.BadenWuerttemberg, wernau.region)
+    }
+
+    // Issue a11yland/Hissi#12: a live coordinate far from the station (a
+    // Leopoldplatz lift at Wittenbergplatz, 5 km off) is a data error — the
+    // station's own coordinate stands in, so the station stays where it is.
+    @Test
+    fun misplacedLiveCoordinateFallsBackToTheStation() {
+        val merged = EquipmentCatalog.overlaid(
+            live = listOf(
+                live(
+                    id = "6696", stationId = "900130002", stationName = "Pankow (Berlin)",
+                    latitude = 52.501781, longitude = 13.343567,
+                ),
+            ),
+            seed = seed, stations = stations,
+        )
+        val record = merged.first()
+        assertEquals(52.5671, record.latitude)
+        assertEquals(13.4121, record.longitude)
+        // Everything else is still the live record's.
+        assertEquals(true, record.isWorking)
+        assertEquals("Pankow (Berlin)", record.stationName)
+    }
+
+    // The seed's own coordinate is checked the same way: offline, and for a
+    // live record without a centroid.
+    @Test
+    fun misplacedSeedCoordinateFallsBackToTheStation() {
+        val misplaced = SeedCatalog.parse(
+            """
+            {"version":2,"elevators":[
+             {"id":"6696","stationId":"900130002","stationName":"Pankow (Berlin)","region":"berlin","latitude":52.501781,"longitude":13.343567}
+            ]}
+            """.trimIndent(),
+        )
+        val offline = EquipmentCatalog.overlaid(live = emptyList(), seed = misplaced, stations = stations).first()
+        assertEquals(52.5671, offline.latitude)
+        val online = EquipmentCatalog.overlaid(
+            live = listOf(live(id = "6696", stationId = "900130002", stationName = "Pankow (Berlin)")),
+            seed = misplaced, stations = stations,
+        ).first()
+        assertEquals(52.5671, online.latitude)
+    }
+
+    // A lift at the far end of a large station is not an error: within the
+    // tolerance the elevator's own coordinate wins, as before.
+    @Test
+    fun coordinateWithinToleranceIsKept() {
+        // About 900 m north of the station's coordinate.
+        val merged = EquipmentCatalog.overlaid(
+            live = listOf(
+                live(
+                    id = "6696", stationId = "900130002", stationName = "Pankow (Berlin)",
+                    latitude = 52.5752, longitude = 13.4121,
+                ),
+            ),
+            seed = seed, stations = stations,
+        )
+        assertEquals(52.5752, merged.first().latitude)
+        assertEquals(NearbyStations.WALKING_RADIUS_METERS, EquipmentCatalog.STATION_COORDINATE_TOLERANCE_METERS)
+    }
+
+    // Without a station coordinate there is no reference: the elevator's
+    // coordinate stays, however far off it may be.
+    @Test
+    fun coordinateWithoutAStationReferenceIsKept() {
+        val merged = EquipmentCatalog.overlaid(
+            live = listOf(
+                live(id = "9002", stationId = "900000000", stationName = "Nirgendwo", latitude = 10.0, longitude = 10.0),
+            ),
+            seed = seed, stations = stations,
+        )
+        assertEquals(10.0, merged.first().latitude)
+    }
+
+    // The case from the issue, end to end: one of two lifts carries another
+    // station's coordinate. Standing there, the station must not be nearby;
+    // standing at the station, it is.
+    @Test
+    fun misplacedElevatorDoesNotMoveItsStationInNearby() {
+        val merged = EquipmentCatalog.overlaid(
+            live = listOf(
+                live(
+                    id = "6696", stationId = "900130002", stationName = "Pankow (Berlin)",
+                    latitude = 52.567, longitude = 13.412,
+                ),
+                live(
+                    id = "6697", stationId = "900130002", stationName = "Pankow (Berlin)",
+                    latitude = 52.501781, longitude = 13.343567,
+                ),
+            ),
+            seed = seed, stations = stations,
+        )
+        assertTrue(NearbyStations.nearest(52.501781, 13.343567, merged).isEmpty())
+        val atTheStation = NearbyStations.nearest(52.5671, 13.4121, merged)
+        assertEquals(listOf("Pankow (Berlin)"), atTheStation.map { it.name })
+        assertEquals(2, atTheStation.first().total)
     }
 
     // An elevator added upstream after the generation: its station's seed
