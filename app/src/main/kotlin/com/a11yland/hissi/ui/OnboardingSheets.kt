@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Sync
@@ -112,6 +115,14 @@ private fun WhatsNewContent(version: String) {
                 FeatureRow(Icons.Filled.Schedule, R.string.whats_new_1_5_since_title, R.string.whats_new_1_5_since_detail)
                 FeatureRow(Icons.Filled.Info, R.string.whats_new_1_5_reason_title, R.string.whats_new_1_5_reason_detail)
                 FeatureRow(Icons.Filled.Sync, R.string.whats_new_1_5_data_title, R.string.whats_new_1_5_data_detail)
+            }
+            "1.6" -> {
+                // No old status passes for current; the removed nearby widget
+                // comes last, with the way to nearby that stays.
+                FeatureRow(Icons.Filled.History, R.string.whats_new_1_6_status_title, R.string.whats_new_1_6_status_detail)
+                FeatureRow(Icons.Filled.Widgets, R.string.whats_new_1_6_widget_title, R.string.whats_new_1_6_widget_detail)
+                FeatureRow(Icons.Filled.Notifications, R.string.whats_new_1_6_alerts_title, R.string.whats_new_1_6_alerts_detail)
+                FeatureRow(Icons.Filled.LocationOff, R.string.whats_new_1_6_nearby_title, R.string.whats_new_1_6_nearby_detail)
             }
             else -> Unit
         }

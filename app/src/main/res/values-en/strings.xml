@@ -193,4 +193,12 @@
     <string name="whats_new_1_5_reason_detail">Your favorites now reliably say why an elevator is out of service.</string>
     <string name="whats_new_1_5_data_title">Updated elevator data</string>
     <string name="whats_new_1_5_data_detail">Some elevators have more precise descriptions, for example with the street name and the direction of travel.</string>
+    <string name="whats_new_1_6_status_title">Last status stays</string>
+    <string name="whats_new_1_6_status_detail">When an update fails, your favorites keep their last status. A notice says how old it is.</string>
+    <string name="whats_new_1_6_widget_title">No old status in the widget</string>
+    <string name="whats_new_1_6_widget_detail">The widget shows a status for at most two hours without a new check. After that it says \"unknown\".</string>
+    <string name="whats_new_1_6_alerts_title">Hint for disruption alerts</string>
+    <string name="whats_new_1_6_alerts_detail">Some devices stop apps in the background. Hissi points this out next to the alerts and links to a guide.</string>
+    <string name="whats_new_1_6_nearby_title">\"Nearby\" widget removed</string>
+    <string name="whats_new_1_6_nearby_detail">Android gives widgets no location in the background. You still find nearby stations in the app. A faster way: press and hold the app icon and choose \"Nearby\".</string>
 </resources>

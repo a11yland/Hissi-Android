@@ -196,4 +196,12 @@
     <string name="whats_new_1_5_reason_detail">Bei deinen Favoriten steht jetzt zuverlässig dabei, warum ein Aufzug außer Betrieb ist.</string>
     <string name="whats_new_1_5_data_title">Aktualisierte Aufzugsdaten</string>
     <string name="whats_new_1_5_data_detail">Einige Aufzüge haben genauere Beschreibungen, zum Beispiel mit Straßenname und Fahrtrichtung.</string>
+    <string name="whats_new_1_6_status_title">Letzter Stand bleibt</string>
+    <string name="whats_new_1_6_status_detail">Scheitert eine Aktualisierung, behalten deine Favoriten ihren letzten Status. Ein Hinweis sagt, wie alt er ist.</string>
+    <string name="whats_new_1_6_widget_title">Kein alter Status im Widget</string>
+    <string name="whats_new_1_6_widget_detail">Das Widget zeigt einen Status höchstens zwei Stunden ohne neue Prüfung. Danach steht dort „unbekannt“.</string>
+    <string name="whats_new_1_6_alerts_title">Hinweis bei Störungsalarmen</string>
+    <string name="whats_new_1_6_alerts_detail">Manche Geräte beenden Apps im Hintergrund. Hissi weist bei den Alarmen darauf hin und verlinkt eine Anleitung.</string>
+    <string name="whats_new_1_6_nearby_title">Widget „In der Nähe“ entfällt</string>
+    <string name="whats_new_1_6_nearby_detail">Android gibt Widgets im Hintergrund keinen Standort. Stationen in der Nähe findest du weiter in der App. Schneller geht es so: lange auf das App-Symbol drücken und „In der Nähe“ wählen.</string>
 </resources>
