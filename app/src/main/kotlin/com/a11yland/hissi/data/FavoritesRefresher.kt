@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
 object FavoritesRefresher {
     data class Result(
         val elevators: List<MonitoredElevator>,
-        val failedStations: Set<String>,
+        val failedIds: Set<String>,
         // Ids the refresh rewrote (seed id to live id), old to new — for
         // folding the result into a list read before it.
         val migratedIds: Map<String, String> = emptyMap(),

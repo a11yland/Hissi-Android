@@ -229,9 +229,9 @@ class MonitorViewModel(private val container: AppContainer) : ViewModel() {
                         merged
                     }
                 _favorites.value = refreshed
-                failedIds.value = result.failedStations
-                val failed = result.failedStations.isNotEmpty()
-                val notice = RefreshFailureNotice.of(refreshed, result.failedStations)
+                failedIds.value = result.failedIds
+                val failed = result.failedIds.isNotEmpty()
+                val notice = RefreshFailureNotice.of(refreshed, result.failedIds)
                 val announcesFailure = RefreshFailureNotice.shouldAnnounce(
                     notice, wasShown = noticeWasShown, requestedByUser = manual,
                 )
