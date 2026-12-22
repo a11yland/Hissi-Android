@@ -32,7 +32,8 @@ What the code already does:
   (`ui/SearchResultsContent.kt`). Screen headlines, region headers and the
   about sheet sections are headings. Decorative icons have
   `contentDescription = null`; icon buttons (about, refresh, theme, alerts,
-  sort, favorite star, clear/close search, back) have labels and keep their
+  sort, nearby, more options, favorite star, move arrows, clear/close search,
+  back) have labels and keep their
   Button role. The search field has a persistent label, the alerts row is one
   switch with its title and hint as the name, the sort menu exposes the active
   order as selected, and the about sheet link rows say that they open the
@@ -46,17 +47,37 @@ What the code already does:
   focus frame for the heading therefore sits in the bar, above the visible
   name; the nearby block's title
   is a heading (`ui/ElevatorDetailScreen.kt`, `ui/NearbySection.kt`).
-- **No drag-only interaction for assistive technology.** Favorites can be
-  reordered by long-press drag, and the rows also offer "Nach oben
-  bewegen"/"Nach unten bewegen" as custom accessibility actions; the new
+- **No drag-only interaction.** Favorites can be reordered by long-press
+  drag; "Reihenfolge ändern" in the sort menu shows up/down arrow buttons in
+  every row (single tap, reachable by keyboard; "Fertig" ends it, the star is
+  hidden meanwhile, and an arrow that becomes disabled at the top or bottom
+  hands the focus to the row's other arrow), and the rows also offer "Nach
+  oben bewegen"/"Nach unten bewegen" as custom accessibility actions; the new
   position is announced ("… an Position 2 von 5") through a polite live region
   (`ui/ContentScreen.kt`, `FavoritesContent`). Pull-to-refresh has a refresh
   button as an alternative.
+- **Adding and removing favorites.** Every add and removal (list, search,
+  detail) is announced through the live region, in the iOS words: "S+U
+  Pankow, Gleis 2/3 aus Favoriten entfernt" / "… zu Favoriten hinzugefügt"
+  (station and elevator, `FavoriteFeedback` in `:core`). A removal with the
+  star in the favorites list shows a snackbar with "Rückgängig" in the bottom
+  bar above the search field — part of the layout, so it never covers the
+  focused row; with TalkBack on it stays until dismissed, otherwise 10 s,
+  stretched by the system's "time to take action" setting. Its text is hidden
+  from TalkBack (already announced), so only the buttons are read. The focus
+  goes on to the next row, the previous one when the last row went, or the
+  empty state; after "Rückgängig" to the restored row (TalkBack and keyboard
+  only).
 - **Refresh failure.** Favorites a refresh could not reach keep their last
   status; a fixed card above the list says how many and how old that status is
   ("2 Aufzüge nicht aktualisiert · Letzter Stand: vor 2 Std."), as one TalkBack
   element. It is announced when it appears and after a refresh the user asked
-  for, not by every failing poll (`RefreshFailureNotice` in `:core`).
+  for, not by every failing poll (`RefreshFailureNotice` in `:core`). Each
+  affected row says which (FR10): "Nicht aktualisiert" with a sync-problem
+  symbol in the secondary text colour next to the "seit …" line, spoken right
+  after the status ("Außer Betrieb seit 3 Tagen, nicht aktualisiert, S+U
+  Pankow, Gleis 2/3"); it goes with the next refresh that reaches the
+  elevator. Favorites list only, not search, detail or widgets.
 - **Live regions** announce the search
   error, the "Status wird aktualisiert …" banner for the not-yet-refreshed
   search results (`ui/SearchResultsContent.kt`) and the nearby locating and
@@ -74,7 +95,11 @@ What the code already does:
   "Street View öffnen"), so speaking what is on screen works
   (`ui/MapSnippet.kt`, `ui/StreetViewSnippet.kt`). The Street View button
   only exists once a panorama is confirmed; without the Google Maps app it
-  opens the panorama in the browser.
+  opens the panorama in the browser. The nearby entry in the favorites app
+  bar is icon-only; its name is the former button text, "Stationen in der
+  Nähe anzeigen" (FR19a). On narrow screens or at large display sizes the
+  appearance toggle, then the alerts bell, move into "Weitere Optionen"; sort,
+  refresh and nearby stay in the bar.
 - **Font scaling.** All text uses `sp` through the Material 3 type scale, in
   the app and in the widgets. Nearby rows and widget texts allow two lines for
   names and status; recent-search chips and the map snippet have minimum, not
@@ -85,7 +110,7 @@ What the code already does:
   minimum, including the "Einstellungen öffnen" and battery-settings actions
   and the three actions of the vendor-autostart hint;
   the about sheet link rows are at least 48 dp tall. The pinned action above
-  the search field, the nearby opt-in button and the recent-search chips
+  the search field (clear recents), the nearby opt-in button and the recent-search chips
   (including their remove button) are at least 44 dp tall on purpose (2.5.5,
   `ui/ContentScreen.kt` `PinnedAction`, `ui/NearbySection.kt`,
   `ui/RecentsContent.kt`).
@@ -161,10 +186,13 @@ Unverified items are marked as such; please report what you find.
 
 **Input and targets**
 
-- Reordering favorites without assistive technology requires a long-press
-  drag; there is no single-pointer or keyboard alternative outside the
-  TalkBack/Switch Access custom actions (`ui/ContentScreen.kt`
-  `FavoritesContent`). 2.5.7, 2.1.1. [Hissi#14](https://github.com/a11yland/Hissi/issues/14).
+- The icon-only nearby button has no visible text and no tooltip; Voice
+  Access users need its name or the number overlay. 2.5.3 is met (the name
+  is the label), discoverability is not verified.
+- Focus after removing a favorite, after "Rückgängig" and after an arrow
+  in "Reihenfolge ändern" is moved programmatically; whether TalkBack
+  follows it in touch mode, and in which order it speaks the announcement,
+  the focused row and the snackbar, is unverified on a device. 2.4.3, 4.1.3.
 - Focus indication relies on Material defaults; hardware-keyboard and Switch
   Access navigation have not been tested. 2.4.7, 2.4.11, 2.4.13.
 

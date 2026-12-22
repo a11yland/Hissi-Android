@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.a11yland.hissi.HissiApplication
 import com.a11yland.hissi.core.DisruptionAlert
+import com.a11yland.hissi.core.FavoriteFeedback
+import com.a11yland.hissi.core.FavoritesOps
 import com.a11yland.hissi.core.FavoritesOrder
 import com.a11yland.hissi.core.FavoritesOrdering
 import com.a11yland.hissi.core.MonitoredElevator
@@ -44,7 +46,50 @@ class MonitorViewModel(private val container: AppContainer) : ViewModel() {
         combine(_favorites, failedIds) { favorites, failed -> RefreshFailureNotice.of(favorites, failed) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    // The favorites to mark "Nicht aktualisiert" in their rows (FR10): the
+    // card says how many, the rows say which. Gone with the next refresh
+    // that reaches them.
+    val notUpdatedIds: StateFlow<Set<String>> =
+        combine(_favorites, failedIds) { favorites, failed -> RefreshFailureNotice.notUpdatedIds(favorites, failed) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
     private val refreshMutex = Mutex()
+
+    // A favorite added or removed (a11yland/Hissi#28): the screen announces
+    // it, and a removal from the favorites list offers undo and moves the
+    // focus on. `subject` is the elevator as the announcement names it
+    // (FavoriteFeedback.subject). A new instance per change, taken once.
+    sealed class FavoriteChange {
+        abstract val elevator: MonitoredElevator
+        abstract val subject: String
+
+        class Added(
+            override val elevator: MonitoredElevator,
+            override val subject: String,
+            // Brought back by "Rückgängig": its row takes the focus that the
+            // snackbar's button loses.
+            val restored: Boolean = false,
+        ) : FavoriteChange()
+
+        class Removed(
+            override val elevator: MonitoredElevator,
+            override val subject: String,
+            // Where it stood, for undo.
+            val index: Int,
+            // Removed with the star in the favorites list (not search or
+            // detail, where the row stays and the star adds it back).
+            val fromList: Boolean,
+            // The row that takes the focus, null for the empty state.
+            val focusId: String?,
+        ) : FavoriteChange()
+    }
+
+    private val _favoriteChange = MutableStateFlow<FavoriteChange?>(null)
+    val favoriteChange: StateFlow<FavoriteChange?> = _favoriteChange.asStateFlow()
+
+    fun consumeFavoriteChange() {
+        _favoriteChange.value = null
+    }
 
     // What a finished refresh has to say to TalkBack users, or null when it
     // stays silent: a manual refresh always answers (the tap needs feedback),
@@ -125,6 +170,17 @@ class MonitorViewModel(private val container: AppContainer) : ViewModel() {
         movedSinceDragStart = true
     }
 
+    // One step up or down without a drag (the row actions, the arrows of
+    // "Reihenfolge ändern", a11yland/Hissi#14) — lands in the manual order
+    // the same way. Returns the new index, or null when nothing moved.
+    fun moveBy(index: Int, delta: Int): Int? {
+        val target = index + delta
+        if (target !in _favorites.value.indices || index !in _favorites.value.indices) return null
+        move(index, target)
+        commitManualOrder()
+        return target
+    }
+
     // A drag is what puts the list into manual mode — re-deriving the order
     // afterwards would undo it.
     fun commitManualOrder() {
@@ -160,14 +216,26 @@ class MonitorViewModel(private val container: AppContainer) : ViewModel() {
                 val previous = _favorites.value
                 val noticeWasShown = RefreshFailureNotice.of(previous, failedIds.value) != null
                 val result = FavoritesRefresher.refreshAll(container)
-                _favorites.value = result.elevators
+                // Into the list as it is now, not the one the refresh read:
+                // a row moved, removed or restored meanwhile stays so
+                // (FavoritesOps.mergedRefresh). "Störungen zuerst" re-sorts
+                // by the fresh statuses, as the store did — but not under a
+                // drag in flight.
+                val merged = FavoritesOps.mergedRefresh(_favorites.value, result.elevators, result.migratedIds)
+                val refreshed =
+                    if (_order.value == FavoritesOrder.BROKEN_FIRST && !movedSinceDragStart) {
+                        FavoritesOrdering.byBrokenFirst(merged)
+                    } else {
+                        merged
+                    }
+                _favorites.value = refreshed
                 failedIds.value = result.failedStations
                 val failed = result.failedStations.isNotEmpty()
-                val notice = RefreshFailureNotice.of(result.elevators, result.failedStations)
+                val notice = RefreshFailureNotice.of(refreshed, result.failedStations)
                 val announcesFailure = RefreshFailureNotice.shouldAnnounce(
                     notice, wasShown = noticeWasShown, requestedByUser = manual,
                 )
-                val alert = DisruptionAlert.transition(previous, result.elevators)
+                val alert = DisruptionAlert.transition(previous, refreshed)
                 // "No change" on top of a failure would contradict it.
                 val noChange = alert == null && manual && !failed
                 if (alert != null || noChange || announcesFailure) {
@@ -186,19 +254,46 @@ class MonitorViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun isFavorite(id: String): Boolean = _favorites.value.any { it.id == id }
 
-    fun toggleFavorite(elevator: MonitoredElevator) {
+    // `fromList`: the star of a row in the favorites list — see
+    // FavoriteChange.Removed.
+    fun toggleFavorite(elevator: MonitoredElevator, fromList: Boolean = false) {
         viewModelScope.launch {
+            val before = _favorites.value
             if (isFavorite(elevator.id)) {
+                val stored = before.first { it.id == elevator.id }
                 _favorites.value = container.favorites.remove(elevator.id)
                 container.reloadWidgets()
+                _favoriteChange.value = FavoriteChange.Removed(
+                    elevator = stored,
+                    subject = FavoriteFeedback.subject(stored),
+                    index = before.indexOfFirst { it.id == elevator.id },
+                    fromList = fromList,
+                    focusId = FavoriteFeedback.focusAfterRemoval(before, elevator.id),
+                )
             } else {
                 _favorites.value = container.favorites.add(elevator)
                 container.reloadWidgets()
+                _favoriteChange.value = FavoriteChange.Added(elevator, FavoriteFeedback.subject(elevator))
                 // Search results can carry no status (e.g. a superseded
                 // catalog build) — fetch it now instead of waiting for the
                 // next cycle.
                 if (elevator.isWorking == null) refresh()
             }
+        }
+    }
+
+    // "Rückgängig" on the removal snackbar: the favorite goes back where it
+    // stood, with its last status, and is announced as added.
+    fun undoRemoval(removed: FavoriteChange.Removed) {
+        viewModelScope.launch {
+            if (isFavorite(removed.elevator.id)) return@launch
+            _favorites.value = container.favorites.restore(removed.elevator, removed.index)
+            container.reloadWidgets()
+            _favoriteChange.value = FavoriteChange.Added(
+                removed.elevator,
+                FavoriteFeedback.subject(removed.elevator),
+                restored = true,
+            )
         }
     }
 

@@ -1,6 +1,11 @@
 package com.a11yland.hissi.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.SyncProblem
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -31,6 +36,9 @@ import com.a11yland.hissi.core.MonitoredElevator
 fun ElevatorRow(
     elevator: MonitoredElevator,
     modifier: Modifier = Modifier,
+    // The last refresh could not reach this favorite (FR10): it keeps its
+    // last status, and the row says so — the favorites list only.
+    notUpdated: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val status = ElevatorStatus.from(elevator.isWorking)
@@ -41,10 +49,13 @@ fun ElevatorRow(
     val sinceText = elevator.shownStatusSince?.let { sinceText(it) }
     val context = LocalContext.current
     val staleText = if (elevator.isDataStale) stringResource(R.string.status_stale) else null
+    val notUpdatedText = if (notUpdated) stringResource(R.string.status_not_updated) else null
     // One TalkBack element with the status spoken first (the visual order
-    // leads with the station) — mirrors the iOS accessibilityLabel.
+    // leads with the station) — mirrors the iOS accessibilityLabel. "Nicht
+    // aktualisiert" right after the status it qualifies.
     val spokenRow = listOfNotNull(
         statusSentence(context, statusText, elevator.shownStatusSince),
+        if (notUpdated) stringResource(R.string.status_not_updated_spoken) else null,
         elevator.stationName,
         elevator.elevatorDescription.takeIf { it.isNotEmpty() },
         staleText,
@@ -79,12 +90,25 @@ fun ElevatorRow(
                 style = MaterialTheme.typography.labelMedium,
                 color = color,
             )
-            if (sinceText != null) {
-                Text(
-                    sinceText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
-                )
+            // The metadata line: how long the status has held, and the
+            // not-updated mark beside it — icon and word, in the secondary
+            // text colour, never colour alone. Wraps at large font sizes.
+            if (sinceText != null || notUpdatedText != null) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (sinceText != null) {
+                        Text(
+                            sinceText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                    if (notUpdatedText != null) {
+                        NotUpdatedMark(notUpdatedText)
+                    }
+                }
             }
             if (staleText != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -103,6 +127,26 @@ fun ElevatorRow(
             }
         }
         trailing?.invoke()
+    }
+}
+
+// "Nicht aktualisiert" with its sync-problem symbol, the symbol sized to the
+// text so it grows with the font.
+@Composable
+private fun NotUpdatedMark(text: String) {
+    val style = MaterialTheme.typography.labelSmall
+    val iconSize = with(LocalDensity.current) { (style.fontSize * 1.25f).toDp() }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Outlined.SyncProblem,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.size(iconSize),
+        )
+        Text(text, style = style, color = MaterialTheme.colorScheme.outline)
     }
 }
 

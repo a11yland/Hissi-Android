@@ -19,17 +19,23 @@
     <string name="status_broken">Out of service</string>
     <string name="status_unknown">Status unknown</string>
     <string name="status_stale">Status possibly outdated</string>
+    <string name="status_not_updated">Not updated</string>
+    <string name="status_not_updated_spoken">not updated</string>
 
     <string name="fav_add">Add to Favorites</string>
     <string name="fav_remove">Remove from Favorites</string>
+    <string name="fav_removed_announcement">%1$s removed from favorites</string>
+    <string name="fav_added_announcement">%1$s added to favorites</string>
+    <string name="snackbar_dismiss">Dismiss</string>
+    <string name="undo">Undo</string>
     <string name="action_refresh">Refresh</string>
 
     <string name="updating_status">Updating status …</string>
     <string name="search_failed">Search failed.</string>
     <string name="refresh_failed_all">Refresh failed</string>
     <plurals name="refresh_failed_some">
-        <item quantity="one">%1$d elevator not refreshed</item>
-        <item quantity="other">%1$d elevators not refreshed</item>
+        <item quantity="one">%1$d elevator not updated</item>
+        <item quantity="other">%1$d elevators not updated</item>
     </plurals>
     <string name="refresh_failed_last_status">Last known status: %1$s</string>
     <string name="refresh_failed_no_status">No status known yet.</string>
@@ -43,6 +49,10 @@
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="moved_announcement">%1$s now at position %2$d of %3$d</string>
+    <string name="reorder_start">Change order</string>
+    <string name="reorder_hint">Move with the arrows.</string>
+    <string name="reorder_done">Done</string>
+    <string name="more_options">More options</string>
     <string name="checked_at">Checked %1$s</string>
     <string name="data_by">Data by</string>
     <string name="data_project_of">, a project of</string>

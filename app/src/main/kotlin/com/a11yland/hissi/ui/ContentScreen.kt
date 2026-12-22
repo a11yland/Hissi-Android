@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Search
@@ -111,6 +110,24 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.focusable
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Reorder
+import androidx.compose.material.icons.outlined.NearMe
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import kotlinx.coroutines.CoroutineScope
 
 // The single screen, mirroring the iOS ContentView: a persistent bottom
 // search field, above which the area shows the favorites by default, the
@@ -157,6 +174,25 @@ fun ContentScreen(
     val isRefreshing by monitor.isLoading.collectAsState()
     val pendingOnboarding by monitor.pendingOnboarding.collectAsState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val screenReaderOn = remember(context) {
+        context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+    }
+    // The screen's one polite live region (moves, refresh outcomes, added
+    // and removed favorites). Above both the list and the detail, so an
+    // announcement survives the switch between them.
+    val announcer = rememberAnnouncer()
+    // The undo after removing a favorite from the list (a11yland/Hissi#28).
+    // In the bottom bar, above the search field — part of the layout, not
+    // laid over it, so it never covers the row that has the focus (WCAG
+    // 2.4.11/2.4.12).
+    val snackbarHost = remember { SnackbarHostState() }
+    // "Reihenfolge ändern": up/down buttons in every row instead of the
+    // star — the way to reorder without dragging (a11yland/Hissi#14).
+    var reordering by rememberSaveable { mutableStateOf(false) }
+    // Where the focus goes after a removal (next row, previous row, empty
+    // state) or an undo (the restored row) — a11yland/Hissi#28.
+    var listFocusTarget by remember { mutableStateOf<ListFocusTarget?>(null) }
 
     // The pushed detail view (state-based — one screen plus an overlay
     // mirrors the iOS single-stack push closely enough without a nav graph).
@@ -222,231 +258,242 @@ fun ContentScreen(
         if (monitorAnnouncement?.failure != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
     }
 
-    selected?.let { pushed ->
-        // A search result's own refresh: the pushed snapshot is only as fresh
-        // as the catalog it came from, and that may be the seed with no
-        // status at all. Favorites don't need it — the monitor refreshes them.
-        var refreshed by remember(pushed.id) { mutableStateOf<MonitoredElevator?>(null) }
-        LaunchedEffect(pushed.id) {
-            if (favorites.none { it.id == pushed.id }) {
-                refreshed = search.refreshed(pushed)
+    // A favorite added or removed anywhere (list, search, detail) is
+    // announced in the iOS words; a removal from the list also offers undo
+    // and hands the focus on. The snackbar's text is the announcement
+    // already spoken, so only its buttons are exposed to TalkBack
+    // (UndoSnackbar). With a screen reader on it stays until dismissed —
+    // no time limit to reach "Rückgängig" (2.2.1, 2.2.3); otherwise the
+    // long duration, which SnackbarHost stretches to the user's "time to
+    // take action" setting.
+    val favoriteChange by monitor.favoriteChange.collectAsState()
+    val undoLabel = stringResource(R.string.undo)
+    LaunchedEffect(favoriteChange) {
+        val change = favoriteChange ?: return@LaunchedEffect
+        monitor.consumeFavoriteChange()
+        when (change) {
+            is MonitorViewModel.FavoriteChange.Added -> {
+                announcer.announce(context.getString(R.string.fav_added_announcement, change.subject))
+                if (change.restored) listFocusTarget = ListFocusTarget(change.elevator.id)
             }
-        }
-        // Favorites refresh while the view is open (e.g. right after
-        // favoriting a status-less search result) — prefer the live copy
-        // over the pushed snapshot, then the view's own refresh. A refreshed
-        // seed record may carry the live id, so the favorite is looked up
-        // under both.
-        val live = favorites.firstOrNull { it.id == pushed.id || it.id == refreshed?.id }
-            ?: refreshed
-            ?: pushed
-        BackHandler(onBack = closeDetail)
-        ElevatorDetailScreen(
-            elevator = live,
-            isFavorite = favorites.any { it.id == live.id },
-            onToggleFavorite = { monitor.toggleFavorite(live) },
-            onBack = closeDetail,
-        )
-        return
-    }
-
-    pendingOnboarding?.let { sheet ->
-        OnboardingSheet(sheet = sheet, onDismiss = { monitor.dismissOnboarding() })
-    }
-
-    // "Über Hissi" behind the app bar logo, like the iOS toolbar logo.
-    var showsAbout by rememberSaveable { mutableStateOf(false) }
-    if (showsAbout) {
-        AboutSheet(onDismiss = { showsAbout = false })
-    }
-    // The disruption alerts behind the bell, like the iOS live status.
-    val alertsEnabled by monitor.alertsEnabled.collectAsState()
-    var showsAlerts by rememberSaveable { mutableStateOf(false) }
-    if (showsAlerts) {
-        AlertsSheet(
-            enabled = alertsEnabled,
-            onSetEnabled = monitor::setAlertsEnabled,
-            onDismiss = { showsAlerts = false },
-        )
-    }
-    val recents by search.recents.collectAsState()
-
-    Scaffold(
-        // Keeps the bottom search field above the keyboard instead of the
-        // system panning the whole window (which would push the app bar off).
-        modifier = Modifier.imePadding(),
-        topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = {
-                    // The logo is decorative (AppIcon), so the button carries
-                    // the name — "Über Hissi", for TalkBack and Voice Access.
-                    val aboutLabel = stringResource(R.string.about_open)
-                    IconButton(
-                        onClick = { showsAbout = true },
-                        modifier = Modifier.semantics { contentDescription = aboutLabel },
-                    ) {
-                        AppIcon(size = 28.dp, cornerRadius = 6.dp)
-                    }
-                },
-                // Empty on purpose: the mode's headline sits below the bar,
-                // large and left-aligned, like the iOS screen.
-                title = {},
-                actions = {
-                    if (mode == Mode.Favorites && favorites.size > 1) {
-                        SortMenu(monitor)
-                    }
-                    if (mode == Mode.Favorites && favorites.isNotEmpty()) {
-                        // The button stays while the refresh runs — disabled,
-                        // the spinner inside, "wird aktualisiert" as its
-                        // state — so TalkBack focus on it isn't lost to a
-                        // node that replaced it.
-                        val refreshLabel = stringResource(R.string.action_refresh)
-                        val refreshingState = stringResource(R.string.refreshing_state)
-                        IconButton(
-                            onClick = { scope.launch { monitor.refresh(manual = true) } },
-                            enabled = !isRefreshing,
-                            modifier = Modifier.semantics {
-                                contentDescription = refreshLabel
-                                if (isRefreshing) stateDescription = refreshingState
-                            },
-                        ) {
-                            if (isRefreshing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                Icon(Icons.Filled.Refresh, contentDescription = null)
-                            }
-                        }
-                    }
-                    IconButton(onClick = onToggleAppearance) {
-                        Icon(
-                            if (isDark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                            contentDescription = stringResource(
-                                if (isDark) R.string.appearance_light else R.string.appearance_dark,
-                            ),
+            is MonitorViewModel.FavoriteChange.Removed -> {
+                val message = context.getString(R.string.fav_removed_announcement, change.subject)
+                announcer.announce(message)
+                if (change.fromList) {
+                    listFocusTarget = ListFocusTarget(change.focusId)
+                    snackbarHost.currentSnackbarData?.dismiss()
+                    scope.launch {
+                        val result = snackbarHost.showSnackbar(
+                            message = message,
+                            actionLabel = undoLabel,
+                            withDismissAction = screenReaderOn,
+                            duration = if (screenReaderOn) SnackbarDuration.Indefinite else SnackbarDuration.Long,
                         )
+                        if (result == SnackbarResult.ActionPerformed) monitor.undoRemoval(change)
                     }
-                    // The alerts cover the whole favorites set, so they are an
-                    // action of this screen — the bell, filled while they are
-                    // on. Only with favorites: nothing to report on otherwise.
-                    if (mode == Mode.Favorites && favorites.isNotEmpty()) {
-                        IconButton(onClick = { showsAlerts = true }) {
-                            Icon(
-                                if (alertsEnabled) Icons.Filled.NotificationsActive
-                                else Icons.Outlined.Notifications,
-                                contentDescription = stringResource(R.string.alerts_title),
-                            )
-                        }
-                    }
-                },
-            )
-        },
-        bottomBar = {
-            Surface(tonalElevation = 3.dp) {
-                Column {
-                    // One action per mode, pinned right above the search
-                    // field so a long list never hides it: the nearby entry
-                    // on the favorites (while the search is up, nearby is
-                    // already in view), the bulk delete on the recents.
-                    when (mode) {
-                        Mode.Favorites -> PinnedAction(
-                            text = stringResource(R.string.nearby_show),
-                            icon = Icons.Filled.LocationOn,
-                            onClick = showNearby,
-                        )
-                        Mode.Recents -> if (recents.isNotEmpty()) {
-                            PinnedAction(
-                                text = stringResource(R.string.recents_clear),
-                                icon = Icons.Filled.Delete,
-                                onClick = search::clearRecents,
-                            )
-                        }
-                        Mode.Results -> Unit
-                    }
-                    OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    // Scaffold's bottomBar slot applies no insets of its own —
-                    // with 3-button navigation the bar would cover the field.
-                    // The ime padding on the Scaffold consumes what it applied,
-                    // so this adds nothing extra while the keyboard is up.
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .focusRequester(searchFocus),
-                    interactionSource = searchInteraction,
-                    singleLine = true,
-                    // A label, not a placeholder: it stays visible (floating
-                    // into the border) once text is entered, and it is the
-                    // field's accessible name.
-                    label = { Text(stringResource(R.string.search_prompt)) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(
-                                    Icons.Filled.Close,
-                                    contentDescription = stringResource(R.string.clear_search),
-                                )
-                            }
-                        } else if (searchFocused) {
-                            // Empty but focused (recents mode): the way back
-                            // to the favorites.
-                            IconButton(onClick = leaveSearch) {
-                                Icon(
-                                    Icons.Filled.Close,
-                                    contentDescription = stringResource(R.string.close_search),
-                                )
-                            }
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { search.addRecent(query) }),
-                )
                 }
             }
-        },
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
-            Headline(
-                mode = mode,
-                lastChecked = favorites.mapNotNull { it.lastChecked }.maxOrNull(),
-            )
-            if (mode == Mode.Favorites) {
-                failureNotice?.let { RefreshFailureCard(it) }
+        }
+    }
+    // Reordering needs two rows, and belongs to the favorites list.
+    LaunchedEffect(mode, favorites.size) {
+        if (mode != Mode.Favorites || favorites.size < 2) reordering = false
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        val pushed = selected
+        if (pushed != null) {
+            // A search result's own refresh: the pushed snapshot is only as fresh
+            // as the catalog it came from, and that may be the seed with no
+            // status at all. Favorites don't need it — the monitor refreshes them.
+            var refreshed by remember(pushed.id) { mutableStateOf<MonitoredElevator?>(null) }
+            LaunchedEffect(pushed.id) {
+                if (favorites.none { it.id == pushed.id }) {
+                    refreshed = search.refreshed(pushed)
+                }
             }
-            when (mode) {
-                Mode.Favorites -> FavoritesContent(
-                    monitor = monitor,
-                    listState = favoritesListState,
-                    focusReturnId = openedFavoriteId.takeIf { focusReturnPending },
-                    onFocusReturned = { focusReturnPending = false },
-                    onOpen = {
-                        openedFavoriteId = it.id
-                        selected = it
-                    },
+            // Favorites refresh while the view is open (e.g. right after
+            // favoriting a status-less search result) — prefer the live copy
+            // over the pushed snapshot, then the view's own refresh. A refreshed
+            // seed record may carry the live id, so the favorite is looked up
+            // under both.
+            val live = favorites.firstOrNull { it.id == pushed.id || it.id == refreshed?.id }
+                ?: refreshed
+                ?: pushed
+            BackHandler(onBack = closeDetail)
+            ElevatorDetailScreen(
+                elevator = live,
+                isFavorite = favorites.any { it.id == live.id },
+                onToggleFavorite = { monitor.toggleFavorite(live) },
+                onBack = closeDetail,
+            )
+        } else {
+            pendingOnboarding?.let { sheet ->
+                OnboardingSheet(sheet = sheet, onDismiss = { monitor.dismissOnboarding() })
+            }
+
+            // "Über Hissi" behind the app bar logo, like the iOS toolbar logo.
+            var showsAbout by rememberSaveable { mutableStateOf(false) }
+            if (showsAbout) {
+                AboutSheet(onDismiss = { showsAbout = false })
+            }
+            // The disruption alerts behind the bell, like the iOS live status.
+            val alertsEnabled by monitor.alertsEnabled.collectAsState()
+            var showsAlerts by rememberSaveable { mutableStateOf(false) }
+            if (showsAlerts) {
+                AlertsSheet(
+                    enabled = alertsEnabled,
+                    onSetEnabled = monitor::setAlertsEnabled,
+                    onDismiss = { showsAlerts = false },
                 )
-                Mode.Recents -> RecentsContent(
-                    search = search,
-                    onPick = { term ->
-                        query = term
-                        search.addRecent(term)
-                    },
-                )
-                Mode.Results -> SearchResultsContent(
-                    search = search,
-                    monitor = monitor,
-                    query = query,
-                    onOpen = {
-                        openedFavoriteId = null
-                        selected = it
-                    },
-                )
+            }
+            val recents by search.recents.collectAsState()
+
+            Scaffold(
+                // Keeps the bottom search field above the keyboard instead of the
+                // system panning the whole window (which would push the app bar off).
+                modifier = Modifier.imePadding(),
+                topBar = {
+                    CenterAlignedTopAppBar(
+                        navigationIcon = {
+                            // The logo is decorative (AppIcon), so the button carries
+                            // the name — "Über Hissi", for TalkBack and Voice Access.
+                            val aboutLabel = stringResource(R.string.about_open)
+                            IconButton(
+                                onClick = { showsAbout = true },
+                                modifier = Modifier.semantics { contentDescription = aboutLabel },
+                            ) {
+                                AppIcon(size = 28.dp, cornerRadius = 6.dp)
+                            }
+                        },
+                        // Empty on purpose: the mode's headline sits below the bar,
+                        // large and left-aligned, like the iOS screen.
+                        title = {},
+                        actions = {
+                            ListActions(
+                                favoritesMode = mode == Mode.Favorites,
+                                favoriteCount = favorites.size,
+                                isRefreshing = isRefreshing,
+                                isDark = isDark,
+                                alertsEnabled = alertsEnabled,
+                                monitor = monitor,
+                                onRefresh = { scope.launch { monitor.refresh(manual = true) } },
+                                onToggleAppearance = onToggleAppearance,
+                                onShowAlerts = { showsAlerts = true },
+                                onShowNearby = showNearby,
+                                onReorder = {
+                                    reordering = true
+                                    announcer.announce(context.getString(R.string.reorder_hint))
+                                },
+                            )
+                        },
+                    )
+                },
+                bottomBar = {
+                    Surface(tonalElevation = 3.dp) {
+                        Column {
+                            SnackbarHost(snackbarHost) { data -> UndoSnackbar(data) }
+                            // The recents' bulk delete, pinned right above the search
+                            // field so a long list never hides it. (The favorites'
+                            // nearby entry is in the app bar, FR19a.)
+                            if (mode == Mode.Recents && recents.isNotEmpty()) {
+                                PinnedAction(
+                                    text = stringResource(R.string.recents_clear),
+                                    icon = Icons.Filled.Delete,
+                                    onClick = search::clearRecents,
+                                )
+                            }
+                            OutlinedTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            // Scaffold's bottomBar slot applies no insets of its own —
+                            // with 3-button navigation the bar would cover the field.
+                            // The ime padding on the Scaffold consumes what it applied,
+                            // so this adds nothing extra while the keyboard is up.
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .focusRequester(searchFocus),
+                            interactionSource = searchInteraction,
+                            singleLine = true,
+                            // A label, not a placeholder: it stays visible (floating
+                            // into the border) once text is entered, and it is the
+                            // field's accessible name.
+                            label = { Text(stringResource(R.string.search_prompt)) },
+                            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                            trailingIcon = {
+                                if (query.isNotEmpty()) {
+                                    IconButton(onClick = { query = "" }) {
+                                        Icon(
+                                            Icons.Filled.Close,
+                                            contentDescription = stringResource(R.string.clear_search),
+                                        )
+                                    }
+                                } else if (searchFocused) {
+                                    // Empty but focused (recents mode): the way back
+                                    // to the favorites.
+                                    IconButton(onClick = leaveSearch) {
+                                        Icon(
+                                            Icons.Filled.Close,
+                                            contentDescription = stringResource(R.string.close_search),
+                                        )
+                                    }
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { search.addRecent(query) }),
+                        )
+                        }
+                    }
+                },
+            ) { padding ->
+                Column(modifier = Modifier.padding(padding)) {
+                    Headline(
+                        mode = mode,
+                        lastChecked = favorites.mapNotNull { it.lastChecked }.maxOrNull(),
+                    )
+                    if (mode == Mode.Favorites) {
+                        failureNotice?.let { RefreshFailureCard(it) }
+                    }
+                    when (mode) {
+                        Mode.Favorites -> FavoritesContent(
+                            monitor = monitor,
+                            listState = favoritesListState,
+                            announce = announcer::announce,
+                            screenReaderOn = screenReaderOn,
+                            reordering = reordering,
+                            onReorderDone = { reordering = false },
+                            focusTarget = listFocusTarget,
+                            onFocusTargetHandled = { listFocusTarget = null },
+                            focusReturnId = openedFavoriteId.takeIf { focusReturnPending },
+                            onFocusReturned = { focusReturnPending = false },
+                            onOpen = {
+                                openedFavoriteId = it.id
+                                selected = it
+                            },
+                        )
+                        Mode.Recents -> RecentsContent(
+                            search = search,
+                            onPick = { term ->
+                                query = term
+                                search.addRecent(term)
+                            },
+                        )
+                        Mode.Results -> SearchResultsContent(
+                            search = search,
+                            monitor = monitor,
+                            query = query,
+                            onOpen = {
+                                openedFavoriteId = null
+                                selected = it
+                            },
+                        )
+                    }
+                }
             }
         }
+        LiveRegion(announcer)
     }
 }
 
@@ -517,11 +564,23 @@ private val monitoredElevatorSaver = Saver<MonitoredElevator?, String>(
 
 // MARK: Favorites
 
+// Where the list puts the focus next: a row, or the empty state (id null).
+// A new instance per request.
+class ListFocusTarget(val id: String?)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FavoritesContent(
     monitor: MonitorViewModel,
     listState: LazyListState,
+    announce: (String) -> Unit,
+    screenReaderOn: Boolean,
+    // "Reihenfolge ändern" is on: arrows instead of grip and star.
+    reordering: Boolean,
+    onReorderDone: () -> Unit,
+    // After a removal or an undo (a11yland/Hissi#28).
+    focusTarget: ListFocusTarget?,
+    onFocusTargetHandled: () -> Unit,
     // The favorite to put the focus back on, set once on the way back from
     // its detail screen.
     focusReturnId: String?,
@@ -530,13 +589,62 @@ private fun FavoritesContent(
 ) {
     val favorites by monitor.favorites.collectAsState()
     val isRefreshing by monitor.isLoading.collectAsState()
+    val notUpdatedIds by monitor.notUpdatedIds.collectAsState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    // Focus is only moved for TalkBack and keyboard users — a touch user
+    // would just see a focus highlight on the row.
+    val inputModeManager = LocalInputModeManager.current
+    val keyboardMode = inputModeManager.inputMode == InputMode.Keyboard
+    val movesFocus = { screenReaderOn || inputModeManager.inputMode == InputMode.Keyboard }
+
+    // The row that may take the focus (back from the detail, after a
+    // removal or an undo). Held for as long as the list is composed: the
+    // request is consumed right away, but the row has to stay the focus
+    // target until it has the focus.
+    val returnId = remember { focusReturnId }
+    var focusRowId by remember { mutableStateOf(returnId) }
+    val rowFocus = remember { FocusRequester() }
+    val emptyFocus = remember { FocusRequester() }
+
+    // After a removal the focus goes on to the row that moved into its
+    // place, the one before when it was the last, or the empty state —
+    // instead of being lost with the row. After an undo, to the restored row.
+    LaunchedEffect(focusTarget) {
+        val target = focusTarget ?: return@LaunchedEffect
+        val id = target.id
+        if (id == null) {
+            if (movesFocus()) {
+                withFrameNanos { }
+                runCatching { emptyFocus.requestFocus() }
+            }
+        } else {
+            val index = favorites.indexOfFirst { it.id == id }
+            if (index >= 0) {
+                focusRowId = id
+                if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                    listState.scrollToItem(index)
+                }
+                if (movesFocus()) {
+                    withFrameNanos { }
+                    runCatching { rowFocus.requestFocus() }
+                }
+            }
+        }
+        onFocusTargetHandled()
+    }
 
     if (favorites.isEmpty()) {
+        // One element for TalkBack, and focusable for screen reader and
+        // keyboard so the focus has somewhere to go after the last removal.
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(32.dp),
+                .padding(32.dp)
+                .focusRequester(emptyFocus)
+                .focusProperties { canFocus = screenReaderOn || keyboardMode }
+                .focusable()
+                .semantics(mergeDescendants = true) {},
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -568,24 +676,27 @@ private fun FavoritesContent(
     }
 
     // A drag tells you where the row landed by looking at it; the move
-    // actions below don't, so say it. 1-based, like the iOS announcement.
-    // Spoken through a polite live region (announceForAccessibility is
-    // deprecated since API 36): the node below sits outside the LazyColumn so
-    // it is always composed, and TalkBack reads every change of its text.
-    val context = LocalContext.current
-    var announcement by remember { mutableStateOf("") }
-    // Cleared for a frame first: a live region only speaks when its text
-    // changes, and "Aktualisiert, keine Änderung" twice in a row is two
-    // answers.
-    val announce = { text: String ->
-        scope.launch {
-            announcement = ""
-            withFrameNanos { }
-            announcement = text
-        }
-    }
+    // actions and arrows don't, so say it. 1-based, like the iOS
+    // announcement.
     val announceMove = { elevator: MonitoredElevator, position: Int, count: Int ->
         announce(context.getString(R.string.moved_announcement, elevator.stationName, position, count))
+    }
+    // One step without a drag (custom actions, arrows). `otherFocus`: the
+    // row's other arrow, which takes the focus when this one ends up
+    // disabled at the top or bottom — the focus would be lost otherwise.
+    val moveRow = { elevator: MonitoredElevator, index: Int, delta: Int, otherFocus: FocusRequester? ->
+        monitor.moveBy(index, delta)?.let { target ->
+            announceMove(elevator, target + 1, favorites.size)
+            scope.launch {
+                withFrameNanos { }
+                if (listState.layoutInfo.visibleItemsInfo.none { it.index == target }) {
+                    listState.scrollToItem(target)
+                }
+                if (otherFocus != null && (target == 0 || target == favorites.size - 1)) {
+                    runCatching { otherFocus.requestFocus() }
+                }
+            }
+        }
     }
 
     // A refresh's outcome (MonitorViewModel.refreshAnnouncement): the change
@@ -604,19 +715,8 @@ private fun FavoritesContent(
     }
 
     // Back from a favorite's detail: scroll it into view if needed and hand
-    // it the focus. Only for TalkBack and keyboard users — a touch user would
-    // just see a focus highlight on the row. Keyed on Unit: the list enters
-    // the composition anew on the way back, and consuming the request must
-    // not cancel this effect.
-    // Held for as long as the list is composed: the request is consumed
-    // right away, but the row has to stay the focus target until it has the
-    // focus.
-    val returnId = remember { focusReturnId }
-    val returnFocus = remember { FocusRequester() }
-    val screenReaderOn = remember(context) {
-        context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
-    }
-    val inputModeManager = LocalInputModeManager.current
+    // it the focus. Keyed on Unit: the list enters the composition anew on
+    // the way back, and consuming the request must not cancel this effect.
     LaunchedEffect(Unit) {
         val id = returnId ?: return@LaunchedEffect
         onFocusReturned()
@@ -625,92 +725,112 @@ private fun FavoritesContent(
         if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
             listState.scrollToItem(index)
         }
-        if (!screenReaderOn && inputModeManager.inputMode != InputMode.Keyboard) return@LaunchedEffect
+        if (!movesFocus()) return@LaunchedEffect
         withFrameNanos { }
-        runCatching { returnFocus.requestFocus() }
+        runCatching { rowFocus.requestFocus() }
     }
     val moveUpLabel = stringResource(R.string.move_up)
     val moveDownLabel = stringResource(R.string.move_down)
 
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = { scope.launch { monitor.refresh(manual = true) } },
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(1.dp)
-                .semantics {
-                    liveRegion = LiveRegionMode.Polite
-                    contentDescription = announcement
-                },
-        )
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            itemsIndexed(favorites, key = { _, elevator -> elevator.id }) { index, elevator ->
-                ReorderableItem(reorderableState, key = elevator.id) { isDragging ->
-                    Surface(shadowElevation = if (isDragging) 4.dp else 0.dp) {
-                        ElevatorRow(
-                            elevator = elevator,
-                            modifier = Modifier
-                                .longPressDraggableHandle(
-                                    enabled = favorites.size > 1,
-                                    onDragStopped = { monitor.commitManualOrder() },
-                                )
-                                // The focus target for the way back from the
-                                // detail. A clickable is not focusable in
-                                // touch mode, which TalkBack runs in — so
-                                // that one row may be, while a screen reader
-                                // is on.
-                                .then(
-                                    if (elevator.id == returnId) {
-                                        Modifier
-                                            .focusRequester(returnFocus)
-                                            .focusProperties { if (screenReaderOn) canFocus = true }
-                                    } else {
-                                        Modifier
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (reordering) ReorderBar(onDone = onReorderDone)
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { scope.launch { monitor.refresh(manual = true) } },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                itemsIndexed(favorites, key = { _, elevator -> elevator.id }) { index, elevator ->
+                    ReorderableItem(reorderableState, key = elevator.id) { isDragging ->
+                        Surface(shadowElevation = if (isDragging) 4.dp else 0.dp) {
+                            ElevatorRow(
+                                elevator = elevator,
+                                notUpdated = elevator.id in notUpdatedIds,
+                                modifier = Modifier
+                                    .longPressDraggableHandle(
+                                        enabled = favorites.size > 1 && !reordering,
+                                        onDragStopped = { monitor.commitManualOrder() },
+                                    )
+                                    // The focus target (see focusRowId). A
+                                    // clickable is not focusable in touch
+                                    // mode, which TalkBack runs in — so that
+                                    // one row may be, while a screen reader
+                                    // is on.
+                                    .then(
+                                        if (elevator.id == focusRowId) {
+                                            Modifier
+                                                .focusRequester(rowFocus)
+                                                .focusProperties { if (screenReaderOn) canFocus = true }
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    // While reordering a tap opens nothing:
+                                    // the arrows are the row's controls.
+                                    .clickable(enabled = !reordering) { onOpen(elevator) }
+                                    // Move-by-one, offered to assistive
+                                    // technologies in place of the drag.
+                                    // Lands in the manual order the same way.
+                                    .semantics {
+                                        customActions = buildList {
+                                            if (index > 0) {
+                                                add(
+                                                    CustomAccessibilityAction(moveUpLabel) {
+                                                        moveRow(elevator, index, -1, null)
+                                                        true
+                                                    },
+                                                )
+                                            }
+                                            if (index < favorites.size - 1) {
+                                                add(
+                                                    CustomAccessibilityAction(moveDownLabel) {
+                                                        moveRow(elevator, index, 1, null)
+                                                        true
+                                                    },
+                                                )
+                                            }
+                                        }
                                     },
-                                )
-                                .clickable { onOpen(elevator) }
-                                // Move-by-one, offered to assistive
-                                // technologies in place of the drag. Lands in
-                                // the manual order the same way.
-                                .semantics {
-                                    customActions = buildList {
-                                        if (index > 0) {
-                                            add(
-                                                CustomAccessibilityAction(moveUpLabel) {
-                                                    monitor.move(index, index - 1)
-                                                    monitor.commitManualOrder()
-                                                    announceMove(elevator, index, favorites.size)
-                                                    true
-                                                },
-                                            )
-                                        }
-                                        if (index < favorites.size - 1) {
-                                            add(
-                                                CustomAccessibilityAction(moveDownLabel) {
-                                                    monitor.move(index, index + 1)
-                                                    monitor.commitManualOrder()
-                                                    announceMove(elevator, index + 2, favorites.size)
-                                                    true
-                                                },
-                                            )
-                                        }
+                            ) {
+                                if (reordering) {
+                                    // Visible single-tap and keyboard way to
+                                    // move a row (2.5.7, 2.1.1). The star is
+                                    // gone meanwhile, so a mistap next to an
+                                    // arrow removes nothing.
+                                    val upFocus = remember { FocusRequester() }
+                                    val downFocus = remember { FocusRequester() }
+                                    IconButton(
+                                        onClick = { moveRow(elevator, index, -1, downFocus) },
+                                        enabled = index > 0,
+                                        modifier = Modifier.focusRequester(upFocus),
+                                    ) {
+                                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = moveUpLabel)
                                     }
-                                },
-                        ) {
-                            // The grip says the rows can be dragged — the
-                            // gesture alone is invisible. Decorative: the
-                            // drag starts anywhere on the row, and assistive
-                            // technologies get the move actions.
-                            if (favorites.size > 1) {
-                                Icon(
-                                    Icons.Filled.DragIndicator,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                    IconButton(
+                                        onClick = { moveRow(elevator, index, 1, upFocus) },
+                                        enabled = index < favorites.size - 1,
+                                        modifier = Modifier.focusRequester(downFocus),
+                                    ) {
+                                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = moveDownLabel)
+                                    }
+                                } else {
+                                    // The grip says the rows can be dragged —
+                                    // the gesture alone is invisible.
+                                    // Decorative: the drag starts anywhere on
+                                    // the row; "Reihenfolge ändern" and the
+                                    // move actions are the alternatives.
+                                    if (favorites.size > 1) {
+                                        Icon(
+                                            Icons.Filled.DragIndicator,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    FavoriteStar(isFavorite = true) {
+                                        monitor.toggleFavorite(elevator, fromList = true)
+                                    }
+                                }
                             }
-                            FavoriteStar(isFavorite = true) { monitor.toggleFavorite(elevator) }
                         }
                     }
                 }
@@ -719,12 +839,235 @@ private fun FavoritesContent(
     }
 }
 
+// Above the list while "Reihenfolge ändern" is on: what to do, and the way
+// out. Outside the list, so it stays while the list scrolls.
+@Composable
+private fun ReorderBar(onDone: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.reorder_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onDone, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.reorder_done))
+        }
+    }
+}
+
+// The favorites screen's app bar actions, in the iOS order: sort, refresh,
+// appearance, alerts, nearby (FR19a — with or without favorites). Where the
+// bar runs out of room (narrow screen, large display size) the appearance
+// toggle and then the alerts move into "Weitere Optionen", like the iOS
+// visibility priorities; sort, refresh and nearby always stay.
+@Composable
+private fun ListActions(
+    favoritesMode: Boolean,
+    favoriteCount: Int,
+    isRefreshing: Boolean,
+    isDark: Boolean,
+    alertsEnabled: Boolean,
+    monitor: MonitorViewModel,
+    onRefresh: () -> Unit,
+    onToggleAppearance: () -> Unit,
+    onShowAlerts: () -> Unit,
+    onShowNearby: () -> Unit,
+    onReorder: () -> Unit,
+) {
+    val showsSort = favoritesMode && favoriteCount > 1
+    val showsRefresh = favoritesMode && favoriteCount > 0
+    val showsAlerts = favoritesMode && favoriteCount > 0
+    val showsNearby = favoritesMode
+    // 48 dp per button; the bar keeps 4 dp on each side and the logo button
+    // on the leading edge.
+    val density = LocalDensity.current
+    val barWidth = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val slots = ((barWidth - 8.dp - 48.dp) / 48.dp).toInt()
+    val fixed = listOf(showsSort, showsRefresh, showsNearby).count { it }
+    // Lowest priority first.
+    val optional = buildList {
+        add(OverflowAction.Appearance)
+        if (showsAlerts) add(OverflowAction.Alerts)
+    }
+    val overflowed = if (fixed + optional.size <= slots) {
+        emptyList()
+    } else {
+        val inline = (slots - fixed - 1).coerceIn(0, optional.size)
+        optional.take(optional.size - inline)
+    }
+
+    val appearanceLabel = stringResource(if (isDark) R.string.appearance_light else R.string.appearance_dark)
+    val appearanceIcon = if (isDark) Icons.Filled.LightMode else Icons.Filled.DarkMode
+    val alertsIcon = if (alertsEnabled) Icons.Filled.NotificationsActive else Icons.Outlined.Notifications
+
+    if (showsSort) SortMenu(monitor, onReorder = onReorder)
+    if (showsRefresh) {
+        // The button stays while the refresh runs — disabled, the spinner
+        // inside, "wird aktualisiert" as its state — so TalkBack focus on it
+        // isn't lost to a node that replaced it.
+        val refreshLabel = stringResource(R.string.action_refresh)
+        val refreshingState = stringResource(R.string.refreshing_state)
+        IconButton(
+            onClick = onRefresh,
+            enabled = !isRefreshing,
+            modifier = Modifier.semantics {
+                contentDescription = refreshLabel
+                if (isRefreshing) stateDescription = refreshingState
+            },
+        ) {
+            if (isRefreshing) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.dp,
+                )
+            } else {
+                Icon(Icons.Filled.Refresh, contentDescription = null)
+            }
+        }
+    }
+    if (OverflowAction.Appearance !in overflowed) {
+        IconButton(onClick = onToggleAppearance) {
+            Icon(appearanceIcon, contentDescription = appearanceLabel)
+        }
+    }
+    // The alerts cover the whole favorites set, so they are an action of
+    // this screen — the bell, filled while they are on. Only with
+    // favorites: nothing to report on otherwise.
+    if (showsAlerts && OverflowAction.Alerts !in overflowed) {
+        IconButton(onClick = onShowAlerts) {
+            Icon(alertsIcon, contentDescription = stringResource(R.string.alerts_title))
+        }
+    }
+    // Opens the search with the nearby block and starts the location fix.
+    // Icon only: its name is the former button text, so Voice Access users
+    // can say "Stationen in der Nähe anzeigen".
+    if (showsNearby) {
+        IconButton(onClick = onShowNearby) {
+            Icon(Icons.Outlined.NearMe, contentDescription = stringResource(R.string.nearby_show))
+        }
+    }
+    if (overflowed.isNotEmpty()) {
+        var expanded by remember { mutableStateOf(false) }
+        Box {
+            IconButton(onClick = { expanded = true }) {
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                if (OverflowAction.Appearance in overflowed) {
+                    DropdownMenuItem(
+                        text = { Text(appearanceLabel) },
+                        leadingIcon = { Icon(appearanceIcon, contentDescription = null) },
+                        onClick = {
+                            expanded = false
+                            onToggleAppearance()
+                        },
+                    )
+                }
+                if (OverflowAction.Alerts in overflowed) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.alerts_title)) },
+                        leadingIcon = { Icon(alertsIcon, contentDescription = null) },
+                        onClick = {
+                            expanded = false
+                            onShowAlerts()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private enum class OverflowAction { Appearance, Alerts }
+
+// The undo snackbar in palette colours (the inverse scheme colours are not
+// mapped from the palette): the tint as action colour on the high surface,
+// a pair PaletteTest covers. The message is the announcement the live
+// region has already spoken, so it is hidden from TalkBack here — the
+// snackbar's own live region then only says that "Rückgängig" is there.
+@Composable
+private fun UndoSnackbar(data: SnackbarData) {
+    val colors = MaterialTheme.colorScheme
+    Snackbar(
+        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp),
+        containerColor = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+        action = data.visuals.actionLabel?.let { label ->
+            {
+                TextButton(
+                    onClick = { data.performAction() },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(label, color = colors.primary)
+                }
+            }
+        },
+        dismissAction = if (data.visuals.withDismissAction) {
+            {
+                IconButton(onClick = { data.dismiss() }) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.snackbar_dismiss),
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
+            }
+        } else {
+            null
+        },
+    ) {
+        Text(data.visuals.message, modifier = Modifier.clearAndSetSemantics { })
+    }
+}
+
+// A polite live region (announceForAccessibility is deprecated since API
+// 36): TalkBack reads every change of its text. Cleared for a frame first —
+// a live region only speaks when its text changes, and the same sentence
+// twice in a row is two answers.
+@Stable
+class Announcer(private val scope: CoroutineScope) {
+    var text by mutableStateOf("")
+        private set
+
+    fun announce(message: String) {
+        scope.launch {
+            text = ""
+            withFrameNanos { }
+            text = message
+        }
+    }
+}
+
+@Composable
+private fun rememberAnnouncer(): Announcer {
+    val scope = rememberCoroutineScope()
+    return remember(scope) { Announcer(scope) }
+}
+
+@Composable
+private fun LiveRegion(announcer: Announcer) {
+    Box(
+        modifier = Modifier
+            .size(1.dp)
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = announcer.text
+            },
+    )
+}
+
 // Sorting sits on the top level, not behind an overflow menu: it belongs to
 // the list below it. The menu is a state display — which order the list is
 // in, and the way back to the default. Nothing in here has to be set before
 // dragging a row.
 @Composable
-private fun SortMenu(monitor: MonitorViewModel) {
+private fun SortMenu(monitor: MonitorViewModel, onReorder: () -> Unit) {
     val order by monitor.order.collectAsState()
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -749,6 +1092,17 @@ private fun SortMenu(monitor: MonitorViewModel) {
                     },
                 )
             }
+            // The way to reorder without dragging (a11yland/Hissi#14):
+            // arrows in every row until "Fertig".
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.reorder_start)) },
+                leadingIcon = { Icon(Icons.Filled.Reorder, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onReorder()
+                },
+            )
         }
     }
 }

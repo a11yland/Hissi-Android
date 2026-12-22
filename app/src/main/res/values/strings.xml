@@ -21,9 +21,17 @@
     <string name="status_broken">Außer Betrieb</string>
     <string name="status_unknown">Status unbekannt</string>
     <string name="status_stale">Status möglicherweise veraltet</string>
+    <!-- FR10: the per-row mark for a favorite the last refresh could not reach (a11yland/Hissi#31). -->
+    <string name="status_not_updated">Nicht aktualisiert</string>
+    <string name="status_not_updated_spoken">nicht aktualisiert</string>
 
     <string name="fav_add">Zu Favoriten hinzufügen</string>
     <string name="fav_remove">Aus Favoriten entfernen</string>
+    <!-- a11yland/Hissi#28: same sentences as iOS. -->
+    <string name="fav_removed_announcement">%1$s aus Favoriten entfernt</string>
+    <string name="fav_added_announcement">%1$s zu Favoriten hinzugefügt</string>
+    <string name="snackbar_dismiss">Hinweis schließen</string>
+    <string name="undo">Rückgängig</string>
     <string name="action_refresh">Aktualisieren</string>
 
     <string name="updating_status">Status wird aktualisiert …</string>
@@ -45,6 +53,11 @@
     <string name="move_up">Nach oben bewegen</string>
     <string name="move_down">Nach unten bewegen</string>
     <string name="moved_announcement">%1$s an Position %2$d von %3$d</string>
+    <!-- a11yland/Hissi#14: moving favorites without dragging. -->
+    <string name="reorder_start">Reihenfolge ändern</string>
+    <string name="reorder_hint">Mit den Pfeilen verschieben.</string>
+    <string name="reorder_done">Fertig</string>
+    <string name="more_options">Weitere Optionen</string>
     <string name="checked_at">Geprüft %1$s</string>
     <string name="data_by">Daten von</string>
     <string name="data_project_of">, einem Projekt der</string>

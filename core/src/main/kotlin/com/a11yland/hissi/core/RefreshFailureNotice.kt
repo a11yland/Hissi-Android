@@ -30,6 +30,13 @@ data class RefreshFailureNotice(
             )
         }
 
+        // The favorites to mark "Nicht aktualisiert" in their rows (FR10,
+        // a11yland/Hissi#31): the notice says that and how much failed, the
+        // mark says where. Each mark goes with the next refresh that reaches
+        // its elevator — `failedIds` is replaced by every refresh.
+        fun notUpdatedIds(elevators: List<MonitoredElevator>, failedIds: Set<String>): Set<String> =
+            elevators.mapTo(mutableSetOf()) { it.id }.apply { retainAll(failedIds) }
+
         // Whether this refresh should announce the notice: when it appears,
         // and after every refresh the user asked for (the pull needs an
         // answer). A routine poll that fails again while the notice stands
