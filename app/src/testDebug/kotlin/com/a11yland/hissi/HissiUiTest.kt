@@ -122,12 +122,12 @@ abstract class HissiUiTest {
         get() = listOf(R.string.status_working, R.string.status_broken, R.string.status_unknown)
             .map(::string)
 
-    // An elevator row: one node whose spoken label starts with a status word
-    // (status first, ElevatorRow).
+    // An elevator row: one node whose spoken label names the elevator and
+    // then its status (ElevatorRow).
     protected fun isElevatorRow(): SemanticsMatcher =
-        SemanticsMatcher("elevator row, status first") { node ->
+        SemanticsMatcher("elevator row, station before status") { node ->
             val label = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
-            label != null && statusWords.any { label.startsWith(it) }
+            label != null && statusWords.any { ", $it" in label }
         }
 
     protected fun SemanticsNodeInteraction.label(): String =

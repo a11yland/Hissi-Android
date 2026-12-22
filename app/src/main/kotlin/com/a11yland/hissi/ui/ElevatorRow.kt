@@ -31,7 +31,7 @@ import com.a11yland.hissi.core.MonitoredElevator
 
 // One elevator: status shape + colour, station, description, status line,
 // data age, stale warning — the Android counterpart of ElevatorRowView. The
-// whole row is one TalkBack element (status spoken first).
+// whole row is one TalkBack element (station spoken first).
 @Composable
 fun ElevatorRow(
     elevator: MonitoredElevator,
@@ -50,14 +50,15 @@ fun ElevatorRow(
     val context = LocalContext.current
     val staleText = if (elevator.isDataStale) stringResource(R.string.status_stale) else null
     val notUpdatedText = if (notUpdated) stringResource(R.string.status_not_updated) else null
-    // One TalkBack element with the status spoken first (the visual order
-    // leads with the station) — mirrors the iOS accessibilityLabel. "Nicht
+    // One TalkBack element, spoken in the visual order: which elevator, then
+    // its status — mirrors the iOS spokenRow and the widget. The name is what
+    // tells the rows apart when swiping through the list. "Nicht
     // aktualisiert" right after the status it qualifies.
     val spokenRow = listOfNotNull(
-        statusSentence(context, statusText, elevator.shownStatusSince),
-        if (notUpdated) stringResource(R.string.status_not_updated_spoken) else null,
         elevator.stationName,
         elevator.elevatorDescription.takeIf { it.isNotEmpty() },
+        statusSentence(context, statusText, elevator.shownStatusSince),
+        if (notUpdated) stringResource(R.string.status_not_updated_spoken) else null,
         staleText,
     ).joinToString(", ")
 
@@ -154,9 +155,9 @@ private fun NotUpdatedMark(text: String) {
 // icon, which the button merges: clearing the button's semantics instead
 // would drop its click action and Button role with them.
 @Composable
-fun FavoriteStar(isFavorite: Boolean, onToggle: () -> Unit) {
+fun FavoriteStar(isFavorite: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
     val label = stringResource(if (isFavorite) R.string.fav_remove else R.string.fav_add)
-    IconButton(onClick = onToggle) {
+    IconButton(onClick = onToggle, modifier = modifier) {
         Icon(
             imageVector = if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
             contentDescription = label,

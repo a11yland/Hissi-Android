@@ -26,8 +26,9 @@ What the code already does:
   unbekannt"). An unknown status is never shown as working
   (`core/.../ElevatorSummary.kt`), and stale data gets its own warning
   ("Status möglicherweise veraltet").
-- **TalkBack.** Elevator rows are one element each, with the status spoken
-  first (`ui/ElevatorRow.kt`). Station headers spell out the networks ("U-Bahn,
+- **TalkBack.** Elevator rows are one element each, spoken in the visual order:
+  station and elevator, then the status (`ui/ElevatorRow.kt`), as on iOS and in
+  the widget — the name tells the rows apart when swiping through the list. Station headers spell out the networks ("U-Bahn,
   S-Bahn, …") instead of the badge letters and are marked as headings
   (`ui/SearchResultsContent.kt`). Screen headlines, region headers and the
   about sheet sections are headings. Decorative icons have
@@ -40,12 +41,10 @@ What the code already does:
   browser. Label/value pairs on the detail screen and notice cards are merged
   into one element.
 - **Screen structure.** The detail screen announces itself through a pane
-  title and carries the station name as a heading. The heading is spoken
-  from the app bar's title slot (invisible there; the visible headline
-  below the bar carries no semantics), so TalkBack reads back, station,
-  favorite star, status — the same order as VoiceOver on iOS. The TalkBack
-  focus frame for the heading therefore sits in the bar, above the visible
-  name; the nearby block's title
+  title and carries the station name as a heading. The heading is the
+  visible headline below the app bar, so touching the name speaks it;
+  traversal indices make TalkBack read back, station, favorite star, status —
+  the same order as VoiceOver on iOS. The nearby block's title
   is a heading (`ui/ElevatorDetailScreen.kt`, `ui/NearbySection.kt`).
 - **No drag-only interaction.** Favorites can be reordered by long-press
   drag; "Reihenfolge ändern" in the sort menu shows up/down arrow buttons in
@@ -75,8 +74,8 @@ What the code already does:
   for, not by every failing poll (`RefreshFailureNotice` in `:core`). Each
   affected row says which (FR10): "Nicht aktualisiert" with a sync-problem
   symbol in the secondary text colour next to the "seit …" line, spoken right
-  after the status ("Außer Betrieb seit 3 Tagen, nicht aktualisiert, S+U
-  Pankow, Gleis 2/3"); it goes with the next refresh that reaches the
+  after the status ("S+U Pankow, Gleis 2/3, Außer Betrieb seit 3 Tagen, nicht
+  aktualisiert"); it goes with the next refresh that reaches the
   elevator. Favorites list only, not search, detail or widgets.
 - **Live regions** announce the search
   error, the "Status wird aktualisiert …" banner for the not-yet-refreshed
@@ -171,7 +170,8 @@ What the code already does:
   `SmallSp`) as errors (`app/build.gradle.kts`), and Compose UI tests on
   Robolectric for the core flows — favorites, search, detail, alerts sheet,
   about sheet (`app/src/testDebug`). They assert the promised semantics (rows
-  speak the status first, headings, move actions, named buttons with their
+  speak the station, then the status, headings, reading order of the detail
+  screen, move actions, named buttons with their
   role, the switch, the 48 dp feedback row) and check every actionable node
   of each visited screen for a name, and every one wholly on screen for a
   44 dp target (`SemanticsChecks`, itself tested in `SemanticsChecksTest`).
@@ -253,7 +253,7 @@ a11yland/Hissi) is fixed by the close button and Back handling in
 - Check new or changed screens by hand and note in the pull request what you
   tested:
   - TalkBack: every element reachable by swiping, in a sensible order, with
-    name, role and state; status spoken first in rows; headings navigable;
+    name, role and state; rows speak the station, then the status; headings navigable;
     custom actions offered where there is a gesture; changes announced
     (refresh, move, errors); focus not lost after an action or Back.
   - Large font and display size: the largest system font size and display

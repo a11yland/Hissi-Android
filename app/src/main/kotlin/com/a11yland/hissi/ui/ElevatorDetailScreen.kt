@@ -6,7 +6,6 @@ import android.net.Uri
 import android.content.res.Configuration
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -44,8 +43,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -86,31 +87,30 @@ fun ElevatorDetailScreen(
         // A pane title makes TalkBack announce the switch to this screen —
         // it is a state-based overlay, not an activity or a nav destination
         // that would say so on its own.
-        modifier = Modifier.semantics { paneTitle = elevator.stationName },
+        // One traversal group, so that the reading order below (READ_*) stays
+        // within the screen and does not mix with the app's live region.
+        modifier = Modifier.semantics {
+            paneTitle = elevator.stationName
+            isTraversalGroup = true
+        },
         topBar = {
             CenterAlignedTopAppBar(
-                // Nothing to see here on purpose: the station name is the
-                // headline below the bar (DetailFields), where it can wrap at
-                // any font size — a one-line bar title cut long names off.
-                // For TalkBack the name is announced from this slot, though:
-                // a bar reads navigation icon, title, actions, which gives
-                // the iOS order — back, station (heading), favorite star,
-                // then the status. The visible headline carries no semantics
-                // of its own, so the name is not read twice.
-                title = {
-                    val stationName = elevator.stationName
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .semantics {
-                                heading()
-                                contentDescription = stationName
-                            },
-                    )
-                },
+                // Empty on purpose: the station name is the headline below
+                // the bar (DetailFields), where it can wrap at any font size
+                // — a one-line bar title cut long names off.
+                title = {},
+                // TalkBack reads the iOS order — back, station (heading),
+                // favorite star, then the status — although the headline
+                // stands below the bar. For that the bar is no traversal
+                // group of its own (Material makes it one), and neither is
+                // the scrolling column (below): back, headline
+                // and star are then sorted together, by READ_* below.
+                modifier = Modifier.semantics { isTraversalGroup = false },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.semantics { traversalIndex = READ_BACK },
+                    ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
@@ -118,7 +118,11 @@ fun ElevatorDetailScreen(
                     }
                 },
                 actions = {
-                    FavoriteStar(isFavorite = isFavorite, onToggle = onToggleFavorite)
+                    FavoriteStar(
+                        isFavorite = isFavorite,
+                        modifier = Modifier.semantics { traversalIndex = READ_STAR },
+                        onToggle = onToggleFavorite,
+                    )
                 },
             )
         },
@@ -129,6 +133,8 @@ fun ElevatorDetailScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        // Before verticalScroll, which would set it to true.
+                        .semantics { isTraversalGroup = false }
                         .verticalScroll(rememberScrollState())
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -138,10 +144,15 @@ fun ElevatorDetailScreen(
                 // Where Street View has coverage the column splits in half,
                 // like the iOS map column — the map keeps the context, the
                 // street-level view shows what the elevator looks like.
+                // Read as a whole after the fields beside it, not in between.
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .semantics {
+                            isTraversalGroup = true
+                            traversalIndex = READ_MAP_COLUMN
+                        },
                 ) {
                     MapSnippet(
                         latitude = elevator.latitude!!,
@@ -170,6 +181,8 @@ fun ElevatorDetailScreen(
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize()
+                    // Before verticalScroll, which would set it to true.
+                    .semantics { isTraversalGroup = false }
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -204,19 +217,29 @@ fun ElevatorDetailScreen(
     }
 }
 
+// TalkBack's reading order on this screen; everything else is 0 and follows
+// from top to bottom.
+private const val READ_BACK = -3f
+private const val READ_STATION = -2f
+private const val READ_STAR = -1f
+private const val READ_MAP_COLUMN = 1f
+
 @Composable
 private fun DetailFields(elevator: MonitoredElevator) {
     val status = ElevatorStatus.from(elevator.isWorking)
     val color = statusColor(status)
 
     // The screen's heading, like the favorites headline below the app bar.
-    // TalkBack hears it from the bar's title slot instead (see there), so
-    // that it comes before the favorite star, as on iOS.
+    // It carries its own semantics, so that touching the name speaks it;
+    // the traversal index puts it before the favorite star, as on iOS.
     Text(
         elevator.stationName,
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.clearAndSetSemantics {},
+        modifier = Modifier.semantics {
+            heading()
+            traversalIndex = READ_STATION
+        },
     )
 
     // Status and duration are one statement: the duration stands right
