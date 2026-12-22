@@ -70,9 +70,11 @@ What the code already does:
   position, and the opened row gets the focus back for TalkBack and keyboard
   users (`ui/ContentScreen.kt`).
 - **Reporting a barrier.** "Über Hissi" has a Feedback section: "Barriere
-  melden" opens a new issue in the shared tracker with the `a11y` and
-  `Android` labels preset, "Support und Kontakt" the support page with the
-  e-mail address (`ui/AboutSheet.kt`, `FeedbackLinks`).
+  melden" opens the issue form of the shared tracker in the app's language,
+  which sets the `a11y` label (maintainers add `Android`) and comes with
+  app, device and Android version prefilled; "Support und Kontakt" opens
+  the support page with the e-mail address (`ui/AboutSheet.kt`,
+  `FeedbackLinks` in `:core`).
 - **Voice Access.** The map and Street View snippets are one button each whose
   accessible name contains the visible capsule text ("In Karten öffnen",
   "Street View öffnen"), so speaking what is on screen works
@@ -256,14 +258,16 @@ a11yland/Hissi) is fixed by the close button and Back handling in
 ## Reporting process
 
 In the app: "Über Hissi" (the logo in the app bar) → "Barriere melden" opens
-a new issue with the labels preset; "Support und Kontakt" leads to the
-e-mail address.
+the issue form in the app's language ("Barriere melden" or "Report a
+barrier"), which sets the `a11y` label for every reporter (maintainers add
+`Android`) and is prefilled with app, device and Android version; "Support
+und Kontakt" leads to the e-mail address.
 
 Report barriers at https://github.com/a11yland/Hissi/issues — the tracker for both apps (website
 problems go to https://github.com/a11yland/Hissi-Web/issues). **Every
 accessibility issue must have the `a11y` label, plus `Android` when only this
 app is affected,** so it can be found
-and triaged. If you cannot set labels yourself, start the title with "a11y:"
+and triaged. Without the form (blank issue), start the title with "a11y:"
 and a maintainer will add the label.
 
 Helpful details: device and Android version, Hissi version (shown in "Über

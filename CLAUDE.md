@@ -104,7 +104,9 @@ comments in the catalog before bumping anything.
   rules, `StatusExpiry` (FR14a: the widget presents a status without a
   successful check for four refresh intervals as unknown), `AlertsHint` and
   `OemFamily` (Android only: which hint the alerts section shows, and the
-  vendors whose autostart managers drop the job), `FavoritesOrdering` (default `BROKEN_FIRST`, "Störungen zuerst":
+  vendors whose autostart managers drop the job), `FeedbackLinks` (the
+  "Barriere melden" issue form in the app's language with app, device and
+  system prefilled), `FavoritesOrdering` (default `BROKEN_FIRST`, "Störungen zuerst":
   out of service, unknown, working, newest first within each group; it
   depends on the statuses, so `FavoritesRepository.update` re-derives it on
   every write, a refresh included; `RECENTLY_ADDED`, the former default,

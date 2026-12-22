@@ -1,5 +1,6 @@
 package com.a11yland.hissi.ui
 
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
 import com.a11yland.hissi.R
+import com.a11yland.hissi.core.FeedbackLinks
 
 // What the data attribution points to — one place for the URLs. The
 // elevators come from accessibility.cloud; the station names and locations
@@ -55,15 +57,6 @@ object AttributionLinks {
     const val GTFS_DE = "https://gtfs.de"
     const val VBB = "https://www.vbb.de"
     const val CC_BY_4 = "https://creativecommons.org/licenses/by/4.0/"
-}
-
-// Where "Barriere melden" leads (Hissi#10): the shared tracker of both apps
-// with the `a11y` and `Android` labels preset. The support page, which
-// carries the e-mail address for people without a GitHub account
-// (ACCESSIBILITY.md, Reporting process), is a string resource per language
-// (about_support_url), like the alerts guide.
-object FeedbackLinks {
-    const val REPORT_BARRIER = "https://github.com/a11yland/Hissi/issues/new?labels=a11y,Android"
 }
 
 // "Über Hissi", behind the app bar logo — the Android counterpart of the iOS
@@ -78,9 +71,27 @@ object FeedbackLinks {
 fun AboutSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val version = remember {
-        val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        "${info.versionName} (${PackageInfoCompat.getLongVersionCode(info)})"
+    val packageInfo = remember { context.packageManager.getPackageInfo(context.packageName, 0) }
+    val versionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
+    val version = "${packageInfo.versionName} ($versionCode)"
+    // "Barriere melden" (Hissi#10): the issue form of the shared tracker in
+    // the app's language, which sets the `a11y` label for every reporter
+    // (maintainers add `Android`), with app, device and system prefilled
+    // (FeedbackLinks in :core). The support page carries the e-mail address
+    // for people without a GitHub account (ACCESSIBILITY.md, Reporting
+    // process).
+    val reportLanguage = stringResource(R.string.feedback_form_language)
+    val reportUrl = remember(reportLanguage) {
+        FeedbackLinks.reportBarrier(
+            reportLanguage,
+            FeedbackLinks.appInfo(
+                packageInfo.versionName,
+                versionCode,
+                Build.MANUFACTURER,
+                Build.MODEL,
+                Build.VERSION.RELEASE,
+            ),
+        )
     }
 
     // Straight to full height: the sheet is longer than the half-expanded
@@ -138,9 +149,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                LinkRow(stringResource(R.string.about_report_barrier)) {
-                    uriHandler.openUri(FeedbackLinks.REPORT_BARRIER)
-                }
+                LinkRow(stringResource(R.string.about_report_barrier)) { uriHandler.openUri(reportUrl) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val supportUrl = stringResource(R.string.about_support_url)
                 LinkRow(stringResource(R.string.about_support)) { uriHandler.openUri(supportUrl) }
