@@ -1,6 +1,7 @@
 package com.a11yland.hissi.ui
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.HelpCenter
@@ -12,6 +13,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.a11yland.hissi.R
 import com.a11yland.hissi.core.ElevatorStatus
@@ -86,49 +88,50 @@ fun statusLabel(status: ElevatorStatus): String = when (status) {
 // for TalkBack.
 @Composable
 fun relativeTimeText(since: Instant, spoken: Boolean = false): String =
-    relativeTimeText(LocalContext.current, since, spoken)
+    relativeTimeText(LocalResources.current, since, spoken)
 
-// Context-based: the refresh announcement words the failure notice outside
-// the composition.
-fun relativeTimeText(context: Context, since: Instant, spoken: Boolean = false): String =
+// Resources-based: the refresh announcement words the failure notice outside
+// the composition, from LocalResources (which follows a configuration
+// change, unlike a Context captured in composition).
+fun relativeTimeText(resources: Resources, since: Instant, spoken: Boolean = false): String =
     when (val age = MonitoredElevator.relativeAge(since)) {
-        null -> context.getString(R.string.relative_just_now)
+        null -> resources.getString(R.string.relative_just_now)
         is MonitoredElevator.Age.Minutes -> when {
-            !spoken -> context.getString(R.string.relative_minutes, age.count)
-            age.count == 1 -> context.getString(R.string.relative_one_minute_spoken)
-            else -> context.getString(R.string.relative_minutes_spoken, age.count)
+            !spoken -> resources.getString(R.string.relative_minutes, age.count)
+            age.count == 1 -> resources.getString(R.string.relative_one_minute_spoken)
+            else -> resources.getString(R.string.relative_minutes_spoken, age.count)
         }
         is MonitoredElevator.Age.Hours -> when {
-            !spoken -> context.getString(R.string.relative_hours, age.count)
-            age.count == 1 -> context.getString(R.string.relative_one_hour_spoken)
-            else -> context.getString(R.string.relative_hours_spoken, age.count)
+            !spoken -> resources.getString(R.string.relative_hours, age.count)
+            age.count == 1 -> resources.getString(R.string.relative_one_hour_spoken)
+            else -> resources.getString(R.string.relative_hours_spoken, age.count)
         }
         is MonitoredElevator.Age.Days ->
-            if (age.count == 1) context.getString(R.string.relative_one_day)
-            else context.getString(R.string.relative_days, age.count)
-        is MonitoredElevator.Age.Weeks -> context.getString(R.string.relative_weeks, age.count)
-        is MonitoredElevator.Age.Months -> context.getString(R.string.relative_months, age.count)
-        is MonitoredElevator.Age.Years -> context.getString(R.string.relative_years, age.count)
+            if (age.count == 1) resources.getString(R.string.relative_one_day)
+            else resources.getString(R.string.relative_days, age.count)
+        is MonitoredElevator.Age.Weeks -> resources.getString(R.string.relative_weeks, age.count)
+        is MonitoredElevator.Age.Months -> resources.getString(R.string.relative_months, age.count)
+        is MonitoredElevator.Age.Years -> resources.getString(R.string.relative_years, age.count)
     }
 
 // The failure notice in words (RefreshFailureNotice): "Aktualisierung
 // fehlgeschlagen" when no favorite was reached, else how many were not.
-fun failureNoticeTitle(context: Context, notice: RefreshFailureNotice): String =
+fun failureNoticeTitle(resources: Resources, notice: RefreshFailureNotice): String =
     if (notice.allFailed) {
-        context.getString(R.string.refresh_failed_all)
+        resources.getString(R.string.refresh_failed_all)
     } else {
-        context.resources.getQuantityString(R.plurals.refresh_failed_some, notice.failedCount, notice.failedCount)
+        resources.getQuantityString(R.plurals.refresh_failed_some, notice.failedCount, notice.failedCount)
     }
 
 // "Letzter Stand: vor 2 Std." — the oldest status still on screen.
-fun failureNoticeDetail(context: Context, notice: RefreshFailureNotice, spoken: Boolean): String =
+fun failureNoticeDetail(resources: Resources, notice: RefreshFailureNotice, spoken: Boolean): String =
     notice.lastChecked
-        ?.let { context.getString(R.string.refresh_failed_last_status, relativeTimeText(context, it, spoken)) }
-        ?: context.getString(R.string.refresh_failed_no_status)
+        ?.let { resources.getString(R.string.refresh_failed_last_status, relativeTimeText(resources, it, spoken)) }
+        ?: resources.getString(R.string.refresh_failed_no_status)
 
 // The notice as one TalkBack sentence.
-fun failureNoticeSpoken(context: Context, notice: RefreshFailureNotice): String =
-    "${failureNoticeTitle(context, notice)}. ${failureNoticeDetail(context, notice, spoken = true)}"
+fun failureNoticeSpoken(resources: Resources, notice: RefreshFailureNotice): String =
+    "${failureNoticeTitle(resources, notice)}. ${failureNoticeDetail(resources, notice, spoken = true)}"
 
 // How long a status has held, off the :core ages: "seit 3 Tagen" / "for 3
 // days" — always relative. `spoken` writes the short units out for TalkBack.

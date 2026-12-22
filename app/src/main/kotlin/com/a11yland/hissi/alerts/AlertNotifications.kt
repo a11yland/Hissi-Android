@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.a11yland.hissi.MainActivity
@@ -26,8 +27,8 @@ object AlertNotifications {
         if (!manager.areNotificationsEnabled()) return
         ensureChannel(context)
 
-        val title = alertTitle(context, alert)
-        val body = alertBody(context, alert)
+        val title = alertTitle(context.resources, alert)
+        val body = alertBody(context.resources, alert)
 
         val tapIntent = PendingIntent.getActivity(
             context,
@@ -45,7 +46,12 @@ object AlertNotifications {
             .setAutoCancel(true)
             .build()
         // The permission can be revoked between the check above and here.
-        runCatching { manager.notify(NOTIFICATION_ID, notification) }
+        // An explicit catch, not runCatching: lint (MissingPermission) only
+        // accepts a handled SecurityException.
+        try {
+            manager.notify(NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+        }
     }
 
     // Idempotent; re-registering also refreshes the localized channel name
@@ -64,15 +70,17 @@ object AlertNotifications {
 
 // DisruptionAlert's title and body over string resources (the :core literals
 // are the German test vocabulary). Shared with the in-app announcement after a
-// refresh, so the app says what the notification would.
-internal fun alertTitle(context: Context, alert: DisruptionAlert): String = when (alert) {
-    is DisruptionAlert.Broke -> context.getString(R.string.alert_broke_title)
-    is DisruptionAlert.Repaired -> context.getString(R.string.alert_repaired_title)
+// refresh, so the app says what the notification would. Resources rather
+// than a Context: the app passes LocalResources, which follows a
+// configuration change (lint LocalContextGetResourceValueCall).
+internal fun alertTitle(resources: Resources, alert: DisruptionAlert): String = when (alert) {
+    is DisruptionAlert.Broke -> resources.getString(R.string.alert_broke_title)
+    is DisruptionAlert.Repaired -> resources.getString(R.string.alert_repaired_title)
 }
 
-internal fun alertBody(context: Context, alert: DisruptionAlert): String = when (alert) {
+internal fun alertBody(resources: Resources, alert: DisruptionAlert): String = when (alert) {
     is DisruptionAlert.Broke -> if (alert.count > 1) {
-        context.getString(R.string.alert_and_more, alert.station, alert.count - 1)
+        resources.getString(R.string.alert_and_more, alert.station, alert.count - 1)
     } else {
         alert.station
     }
