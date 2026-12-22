@@ -14,7 +14,10 @@ import kotlinx.coroutines.withContext
 object FavoritesRefresher {
     data class Result(
         val elevators: List<MonitoredElevator>,
-        val failedStations: Set<String>,
+        val failedIds: Set<String>,
+        // Ids the refresh rewrote (seed id to live id), old to new — for
+        // folding the result into a list read before it.
+        val migratedIds: Map<String, String> = emptyMap(),
     )
 
     // Refreshes all favorites in one catalog batch and persists the result: a
@@ -32,7 +35,11 @@ object FavoritesRefresher {
         val migrations = current.zip(updated)
             .filter { (old, new) -> old.id != new.id }
             .associate { (old, new) -> old.id to new }
-        return Result(container.favorites.applyRefresh(updated, migrations), failed)
+        return Result(
+            container.favorites.applyRefresh(updated, migrations),
+            failed,
+            migrations.mapValues { (_, new) -> new.id },
+        )
     }
 
     // Whether the stored statuses were fetched within the reuse window — a

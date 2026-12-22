@@ -62,10 +62,12 @@ class FavoritesRepository(private val context: Context) {
     suspend fun setOrder(order: FavoritesOrder): List<MonitoredElevator> =
         update(order = order) { FavoritesOrdering.apply(order, it) }
 
-    // The user dragged rows into place: store that order verbatim and stop
-    // re-deriving it, otherwise the next write would undo the drag.
+    // The user moved rows into place: store that order and stop re-deriving
+    // it, otherwise the next write would undo the move. Only the order is
+    // taken from the screen — the stored records keep the statuses a refresh
+    // may have written meanwhile (FavoritesOps.reordered).
     suspend fun setManualOrder(elevators: List<MonitoredElevator>): List<MonitoredElevator> =
-        update(order = FavoritesOrder.MANUAL) { elevators }
+        update(order = FavoritesOrder.MANUAL) { stored -> FavoritesOps.reordered(stored, elevators.map { it.id }) }
 
     // Newest first: a new favorite goes to the top of the list in both
     // modes, stamped with the time it was added.
@@ -79,6 +81,10 @@ class FavoritesRepository(private val context: Context) {
 
     suspend fun remove(id: String): List<MonitoredElevator> =
         update { FavoritesOps.removed(it, id) }
+
+    // Undo of a removal: back to its former position, add time included.
+    suspend fun restore(elevator: MonitoredElevator, index: Int): List<MonitoredElevator> =
+        update { FavoritesOps.restored(it, elevator, index) }
 
     // Folds a refresh result back into the store in one transaction: rewrite
     // bridged identities (only the listed ones — a toggle that raced the

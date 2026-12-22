@@ -26,7 +26,8 @@ data class StatusSources(
 object ElevatorRefresher {
     data class Result(
         val elevators: List<MonitoredElevator>,
-        val failedStations: Set<String>,
+        // Ids of the elevators (not stations) no source answered for.
+        val failedIds: Set<String>,
     )
 
     suspend fun refreshAll(elevators: List<MonitoredElevator>, sources: StatusSources): Result {

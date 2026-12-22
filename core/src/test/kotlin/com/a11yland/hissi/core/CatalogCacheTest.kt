@@ -201,7 +201,7 @@ class SeedFavoriteResolutionTest {
 
         val result = ElevatorRefresher.refreshAll(listOf(favorite), sources = sources)
         assertEquals(listOf(favorite), result.elevators)
-        assertEquals(setOf("456"), result.failedStations)
+        assertEquals(setOf("456"), result.failedIds)
     }
 
     // No Swift counterpart (URLSession); here the targeted path is cheap to

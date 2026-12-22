@@ -68,4 +68,13 @@ class RefreshFailureNoticeTest {
         assertFalse(RefreshFailureNotice.shouldAnnounce(notice, wasShown = true, requestedByUser = false))
         assertFalse(RefreshFailureNotice.shouldAnnounce(null, wasShown = true, requestedByUser = true))
     }
+
+    // The per-row mark (FR10): only favorites still in the list, and gone
+    // once a refresh reached them (the next refresh's failed set).
+    @Test
+    fun notUpdatedIdsMarkOnlyFailedFavorites() {
+        val elevators = listOf(elevator("a", 5), elevator("b", 5))
+        assertEquals(setOf("b"), RefreshFailureNotice.notUpdatedIds(elevators, setOf("b", "gone")))
+        assertEquals(emptySet(), RefreshFailureNotice.notUpdatedIds(elevators, emptySet()))
+    }
 }
