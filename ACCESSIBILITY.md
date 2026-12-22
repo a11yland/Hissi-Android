@@ -133,8 +133,22 @@ What the code already does:
 - **Permissions in context.** Location and notification prompts only appear
   after a tap on the matching control, never on launch.
 
-Not present: a Wear OS module (see [Hissi#13](https://github.com/a11yland/Hissi/issues/13)), Compose UI tests, Accessibility Test
-Framework checks, Android lint in CI.
+- **Automated checks.** CI runs Android lint with the accessibility checks
+  (`ContentDescription`, `ClickableViewAccessibility`,
+  `KeyboardInaccessibleWidget`, `LabelFor`, `GetContentDescriptionOverride`,
+  `SmallSp`) as errors (`app/build.gradle.kts`), and Compose UI tests on
+  Robolectric for the core flows — favorites, search, detail, alerts sheet
+  (`app/src/testDebug`). They assert the promised semantics (rows speak the
+  status first, headings, move actions, named buttons with their role, the
+  switch) and check every actionable node
+  of each visited screen for a name, and every one wholly on screen for a
+  44 dp target (`SemanticsChecks`, itself tested in `SemanticsChecksTest`).
+  The Accessibility Test Framework runs on every action
+  (`enableAccessibilityChecks()`), but under Robolectric it evaluates Views
+  only, not composables, so for this Compose app it adds next to nothing;
+  `SemanticsChecks` stands in for its name and target-size checks.
+
+Not present: a Wear OS module (see [Hissi#13](https://github.com/a11yland/Hissi/issues/13)), instrumented accessibility tests.
 
 ## Supported environments
 
@@ -143,8 +157,9 @@ Framework checks, Android lint in CI.
 - Home-screen widgets (Glance) and disruption-alert notifications.
 - Light and dark theme; German and English.
 - Assistive technology the code is designed for: TalkBack, Switch Access,
-  Voice Access, system font size and display size. None of them is covered by
-  automated tests yet; checks are manual.
+  Voice Access, system font size and display size. The UI tests check the
+  semantics these rely on; the experience itself is checked by hand
+  (Contributor expectations).
 - Not supported: Wear OS ([Hissi#13](https://github.com/a11yland/Hissi/issues/13)), tablets/foldables with a dedicated layout,
   hardware-keyboard navigation as a tested path.
 
@@ -178,22 +193,43 @@ Unverified items are marked as such; please report what you find.
 
 **Process**
 
-- No automated accessibility checks: CI runs `./gradlew test
-  :app:assembleDebug` only, without Compose UI tests, Accessibility Test
-  Framework or Android lint (`.github/workflows/ci.yml`).
-  [Hissi#15](https://github.com/a11yland/Hissi/issues/15).
+- The automated checks have gaps: under Robolectric the Accessibility Test
+  Framework does not evaluate composables ("Composable content is not
+  evaluated in this environment"), so contrast, text size and traversal
+  order are not checked automatically (`SemanticsChecks` covers names and
+  target sizes only); the widgets, notifications, onboarding sheets and
+  font or display scaling have no UI tests.
 
 Related issues: [Hissi#2](https://github.com/a11yland/Hissi/issues/2) (OpenStreetMap as the map default)
-touches the map snippet; [Hissi#13](https://github.com/a11yland/Hissi/issues/13) (Wear OS) would need its own accessibility review. Closed #1 (the
-search field could not be left) is fixed by the close button and Back
-handling in `ui/ContentScreen.kt`.
+touches the map snippet; [Hissi#13](https://github.com/a11yland/Hissi/issues/13) (Wear OS) would need its own accessibility review. Closed
+[Hissi-Android#1](https://github.com/a11yland/Hissi-Android/issues/1) (the
+search field could not be left, from before the trackers moved to
+a11yland/Hissi) is fixed by the close button and Back handling in
+`ui/ContentScreen.kt`.
 
 ## Contributor expectations
 
 - Every change that touches UI meets WCAG 2.2 AA; aim for AAA where feasible.
-- Check new or changed screens with TalkBack, at the largest font size and
-  display size, in light and dark theme, and in landscape. Note in the pull
-  request what you tested.
+- CI must stay green: `./gradlew :core:test :app:testDebugUnitTest
+  :app:lintDebug :app:assembleDebug`. A new screen or control gets a UI test
+  in `app/src/testDebug` (call `checkScreen()` on every screen it visits,
+  assert the semantics it promises); do not baseline or suppress an
+  accessibility lint finding.
+- Check new or changed screens by hand and note in the pull request what you
+  tested:
+  - TalkBack: every element reachable by swiping, in a sensible order, with
+    name, role and state; status spoken first in rows; headings navigable;
+    custom actions offered where there is a gesture; changes announced
+    (refresh, move, errors); focus not lost after an action or Back.
+  - Large font and display size: the largest system font size and display
+    size, portrait and landscape, nothing clipped, overlapping or cut to
+    one line; sheets and the detail screen scroll.
+  - Dark and light theme: both, including the in-app toggle; no text or
+    status symbol that only works in one.
+  - Switch Access or a hardware keyboard: every control reachable and
+    operable, visible focus.
+  - Voice Access: every control can be activated by saying its visible
+    label.
 - Give every interactive element an accessible name, role and state. Use
   `contentDescription = null` only for decorative images. When you use
   `clearAndSetSemantics`, re-add `role` and `onClick` if the element is
@@ -248,4 +284,4 @@ detail, widgets, alerts) is treated as a bug with priority over new features.
   labels) is kept in step with
   [Hissi-iOS](https://github.com/a11yland/Hissi-iOS).
 
-Last reviewed: 2026-11-08.
+Last reviewed: 2026-12-22.

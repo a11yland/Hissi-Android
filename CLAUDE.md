@@ -28,17 +28,26 @@ Requires a JDK 17+ (CI uses Temurin 21) and an Android SDK in
 `local.properties` (`sdk.dir=…`).
 
 ```bash
-./gradlew test :app:assembleDebug     # what CI runs: :core unit tests + debug APK
+./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug   # what CI runs
 ./gradlew :core:test                   # JVM unit tests only (fast, no emulator)
 ./gradlew :core:test --tests "com.a11yland.hissi.core.PaletteTest"   # single class
-./gradlew :app:lintDebug               # Android lint (not run in CI)
+./gradlew :app:testDebugUnitTest       # Compose UI tests on Robolectric (no emulator)
+./gradlew :app:lintDebug               # Android lint; errors (accessibility checks included) fail CI
 ./gradlew :app:installDebug            # install on a connected device/emulator
 ./gradlew :app:signingReport           # debug SHA-1 for the Maps key
 scripts/screenshots.sh [--lang de,en]  # Play screenshots on the running emulator
 ```
 
-`:app` has no unit tests; its only instrumented tests are the Play
-screenshots (`app/src/androidTest/…/ScreenshotTests.kt`, one test per motif —
+`:app`'s JVM tests are Compose UI tests on Robolectric in
+`app/src/testDebug/` (debug only: they run the app in demo mode, see below):
+the core flows — favorites, search, detail, alerts sheet — with
+their accessibility semantics (Hissi#15). `HissiUiTest` launches
+`MainActivity` with stored demo favorites; `checkScreen()` runs the
+Accessibility Test Framework (`enableAccessibilityChecks()`, which under
+Robolectric evaluates Views only, not composables) and `SemanticsChecks`
+(every actionable node named, and ≥ 44 dp laid out if wholly on screen;
+tested in `SemanticsChecksTest`). `:app`'s only instrumented tests are
+the Play screenshots (`app/src/androidTest/…/ScreenshotTests.kt`, one test per motif —
 favorites dark, search, favorites light, welcome). They run in **demo mode**
 (`data/DemoMode.kt`, debug builds only, switched on by the tests: catalog and
 status requests answer from `DemoFixtures` in `:core` — the bundled seed with
@@ -159,9 +168,16 @@ comments in the catalog before bumping anything.
 
 - `.github/workflows/ci.yml`: on push to `main` and on pull requests (not
   for Markdown, `docs/` or `play/` changes), runs
-  `./gradlew test :app:assembleDebug` (Temurin 21). No lint, no UI tests.
+  `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
+  (Temurin 21; Robolectric's runtime jars cached with `actions/cache`): the
+  `:core` tests, the `:app` UI tests on Robolectric, lint (errors fail;
+  the accessibility checks are raised to errors in `app/build.gradle.kts`,
+  no baseline), the debug APK. On failure it uploads the reports as the
+  `reports` artifact. No emulator runs.
 - `.github/workflows/release.yml`: manual. Bumps `versionCode`/`versionName`
-  in `app/build.gradle.kts`, runs the tests and builds the signed bundle
+  in `app/build.gradle.kts`, runs the `:core` tests (only those: the `:app`
+  UI tests and lint already gate every pull request and push to `main` in
+  `ci.yml`) and builds the signed bundle
   (AAB) and the signed APK from repository secrets, uploads AAB, APK and R8
   mapping as the workflow artifact `hissi-<version>` and — with the
   `publish` input on (default) — from `main` only, commits the bump, tags
@@ -193,6 +209,9 @@ comments in the catalog before bumping anything.
 
 - Target: WCAG 2.2 AA is required for every change; AAA is a bonus goal where feasible. Issues of both apps are tracked centrally in [a11yland/Hissi](https://github.com/a11yland/Hissi/issues) (Android-only ones with the `Android` label), not here; accessibility issues must also carry the `a11y` label.
 - Read `ACCESSIBILITY.md` before any UI change and keep it updated (especially Known barriers).
+- New or changed screens and controls get a UI test in `app/src/testDebug`
+  (`checkScreen()` plus the semantics they promise); never baseline or
+  suppress an accessibility lint finding.
 - Every interactive element needs a name, role and state; decorative icons use
   `contentDescription = null`. After `clearAndSetSemantics` on an actionable
   element, re-add `role` and `onClick`.
