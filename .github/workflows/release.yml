@@ -157,9 +157,12 @@ jobs:
           EOF
 
       # Bundle and APK come from the same release build type, so one R8 run's
-      # mapping fits both.
-      - name: Unit tests, signed release bundle and APK
-        run: ./gradlew test :app:bundleRelease :app:assembleRelease
+      # mapping fits both. Only the :core tests run here: the :app UI tests
+      # (Robolectric, debug only) and lint already gate every pull request
+      # and every push to main (ci.yml), and would add minutes to each
+      # release for no new signal.
+      - name: Core tests, signed release bundle and APK
+        run: ./gradlew :core:test :app:bundleRelease :app:assembleRelease
 
       - name: Collect artifacts
         env:

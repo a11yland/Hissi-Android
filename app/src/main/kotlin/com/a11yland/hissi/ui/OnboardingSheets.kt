@@ -43,7 +43,7 @@ import com.a11yland.hissi.core.WelcomeGate
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OnboardingSheet(sheet: WelcomeGate.Sheet, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, dragHandle = { SheetDragHandle() }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

@@ -46,7 +46,19 @@ internal suspend fun currentLocation(context: Context): Pair<Double, Double>? {
     val provider = providers.firstOrNull() ?: return null
     // A recent cached fix from any provider beats waiting for a fresh one.
     providers
-        .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+        .mapNotNull {
+            // Explicit catches, not runCatching: lint (MissingPermission)
+            // only accepts a handled SecurityException. IllegalArgumentException
+            // is what getLastKnownLocation throws for a provider the device
+            // does not know ("fused" on older levels), as the probe above.
+            try {
+                manager.getLastKnownLocation(it)
+            } catch (_: SecurityException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
         .filter { System.currentTimeMillis() - it.time < 5 * 60_000 }
         .maxByOrNull { it.time }
         ?.let { return it.latitude to it.longitude }

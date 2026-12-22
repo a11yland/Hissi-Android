@@ -71,6 +71,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -175,6 +176,9 @@ fun ContentScreen(
     val pendingOnboarding by monitor.pendingOnboarding.collectAsState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    // Read when a message is announced, not in composition: LocalResources
+    // follows a configuration change (lint LocalContextGetResourceValueCall).
+    val resources = LocalResources.current
     val screenReaderOn = remember(context) {
         context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
     }
@@ -273,11 +277,11 @@ fun ContentScreen(
         monitor.consumeFavoriteChange()
         when (change) {
             is MonitorViewModel.FavoriteChange.Added -> {
-                announcer.announce(context.getString(R.string.fav_added_announcement, change.subject))
+                announcer.announce(resources.getString(R.string.fav_added_announcement, change.subject))
                 if (change.restored) listFocusTarget = ListFocusTarget(change.elevator.id)
             }
             is MonitorViewModel.FavoriteChange.Removed -> {
-                val message = context.getString(R.string.fav_removed_announcement, change.subject)
+                val message = resources.getString(R.string.fav_removed_announcement, change.subject)
                 announcer.announce(message)
                 if (change.fromList) {
                     listFocusTarget = ListFocusTarget(change.focusId)
@@ -383,7 +387,7 @@ fun ContentScreen(
                                 onShowNearby = showNearby,
                                 onReorder = {
                                     reordering = true
-                                    announcer.announce(context.getString(R.string.reorder_hint))
+                                    announcer.announce(resources.getString(R.string.reorder_hint))
                                 },
                             )
                         },
@@ -591,7 +595,7 @@ private fun FavoritesContent(
     val isRefreshing by monitor.isLoading.collectAsState()
     val notUpdatedIds by monitor.notUpdatedIds.collectAsState()
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     // Focus is only moved for TalkBack and keyboard users — a touch user
     // would just see a focus highlight on the row.
     val inputModeManager = LocalInputModeManager.current
@@ -679,7 +683,7 @@ private fun FavoritesContent(
     // actions and arrows don't, so say it. 1-based, like the iOS
     // announcement.
     val announceMove = { elevator: MonitoredElevator, position: Int, count: Int ->
-        announce(context.getString(R.string.moved_announcement, elevator.stationName, position, count))
+        announce(resources.getString(R.string.moved_announcement, elevator.stationName, position, count))
     }
     // One step without a drag (custom actions, arrows). `otherFocus`: the
     // row's other arrow, which takes the focus when this one ends up
@@ -707,9 +711,9 @@ private fun FavoritesContent(
         val outcome = refreshAnnouncement ?: return@LaunchedEffect
         monitor.consumeRefreshAnnouncement()
         val messages = listOfNotNull(
-            outcome.alert?.let { "${alertTitle(context, it)}: ${alertBody(context, it)}" },
-            if (outcome.noChange) context.getString(R.string.refresh_no_change) else null,
-            outcome.failure?.let { failureNoticeSpoken(context, it) },
+            outcome.alert?.let { "${alertTitle(resources, it)}: ${alertBody(resources, it)}" },
+            if (outcome.noChange) resources.getString(R.string.refresh_no_change) else null,
+            outcome.failure?.let { failureNoticeSpoken(resources, it) },
         )
         if (messages.isNotEmpty()) announce(messages.joinToString(" "))
     }
@@ -1122,7 +1126,7 @@ private val FavoritesOrder.labelRes: Int
 // counterpart of the iOS failureNoticeView.
 @Composable
 private fun RefreshFailureCard(notice: RefreshFailureNotice) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     // The age moves on while the card stands.
     val minute by produceState(0) {
         while (true) {
@@ -1130,8 +1134,8 @@ private fun RefreshFailureCard(notice: RefreshFailureNotice) {
             value++
         }
     }
-    val (detail, spoken) = remember(notice, minute) {
-        failureNoticeDetail(context, notice, spoken = false) to failureNoticeSpoken(context, notice)
+    val (detail, spoken) = remember(notice, minute, resources) {
+        failureNoticeDetail(resources, notice, spoken = false) to failureNoticeSpoken(resources, notice)
     }
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -1151,7 +1155,7 @@ private fun RefreshFailureCard(notice: RefreshFailureNotice) {
             )
             Column(modifier = Modifier.padding(start = 10.dp)) {
                 Text(
-                    failureNoticeTitle(context, notice),
+                    failureNoticeTitle(resources, notice),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -1172,7 +1176,11 @@ private fun RefreshFailureCard(notice: RefreshFailureNotice) {
 @Composable
 private fun AlertsSheet(enabled: Boolean, onSetEnabled: (Boolean) -> Unit, onDismiss: () -> Unit) {
     // On the screen ground, so the card reads as a card — like the iOS sheet.
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.background,
+        dragHandle = { SheetDragHandle() },
+    ) {
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,

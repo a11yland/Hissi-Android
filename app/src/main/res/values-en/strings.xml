@@ -67,6 +67,13 @@
     <string name="about_privacy_title">Privacy</string>
     <string name="about_privacy_detail">Hissi needs no account and collects no data. Favorites stay on your device; your location never leaves the device.</string>
     <string name="about_version_label">Version</string>
+    <string name="about_feedback_title">Feedback</string>
+    <string name="about_feedback_detail">Something doesn\'t work or isn\'t accessible to you? Report it on GitHub (account needed) or send an e-mail – the address is on the support page.</string>
+    <string name="about_report_barrier">Report a barrier</string>
+    <string name="about_support">Support and contact</string>
+    <string name="about_support_url">https://hissi.app/en/support/</string>
+    <!-- The language of this resource set: picks the "Barriere melden" issue form (FeedbackLinks). -->
+    <string name="feedback_form_language">en</string>
     <string name="shortcut_nearby_short">Nearby</string>
     <string name="shortcut_nearby_long">Show nearby stations</string>
     <string name="shortcut_favorites_short">Favorites</string>

@@ -1,5 +1,6 @@
 package com.a11yland.hissi.ui
 
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,7 +43,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.pm.PackageInfoCompat
 import com.a11yland.hissi.R
+import com.a11yland.hissi.core.FeedbackLinks
 
 // What the data attribution points to — one place for the URLs. The
 // elevators come from accessibility.cloud; the station names and locations
@@ -61,15 +64,34 @@ object AttributionLinks {
 // the feature rows the welcome sheet draws from, the data attribution
 // (required by accessibility.cloud's terms and the station data's CC BY
 // licenses, see AttributionFooter) as link
-// rows, a privacy note and the version.
+// rows, a privacy note and the version; the feedback rows (report a
+// barrier, support) follow the features, as on iOS.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val version = remember {
-        val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        "${info.versionName} (${info.longVersionCode})"
+    val packageInfo = remember { context.packageManager.getPackageInfo(context.packageName, 0) }
+    val versionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
+    val version = "${packageInfo.versionName} ($versionCode)"
+    // "Barriere melden" (Hissi#10): the issue form of the shared tracker in
+    // the app's language, which sets the `a11y` label for every reporter
+    // (maintainers add `Android`), with app, device and system prefilled
+    // (FeedbackLinks in :core). The support page carries the e-mail address
+    // for people without a GitHub account (ACCESSIBILITY.md, Reporting
+    // process).
+    val reportLanguage = stringResource(R.string.feedback_form_language)
+    val reportUrl = remember(reportLanguage) {
+        FeedbackLinks.reportBarrier(
+            reportLanguage,
+            FeedbackLinks.appInfo(
+                packageInfo.versionName,
+                versionCode,
+                Build.MANUFACTURER,
+                Build.MODEL,
+                Build.VERSION.RELEASE,
+            ),
+        )
     }
 
     // Straight to full height: the sheet is longer than the half-expanded
@@ -78,6 +100,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = { SheetDragHandle() },
     ) {
         Column(
             modifier = Modifier
@@ -114,6 +137,22 @@ fun AboutSheet(onDismiss: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     AppFeature.all.forEach { FeatureRow(it) }
                 }
+            }
+
+            // The way to report a barrier from inside the app (Hissi#10): the
+            // people most affected may never find the issue tracker. The
+            // visible text is the row's name, so Voice Access users can say
+            // "Barriere melden".
+            Section(stringResource(R.string.about_feedback_title)) {
+                Text(
+                    stringResource(R.string.about_feedback_detail),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LinkRow(stringResource(R.string.about_report_barrier)) { uriHandler.openUri(reportUrl) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                val supportUrl = stringResource(R.string.about_support_url)
+                LinkRow(stringResource(R.string.about_support)) { uriHandler.openUri(supportUrl) }
             }
 
             Section(stringResource(R.string.about_data_title)) {
