@@ -40,7 +40,7 @@ scripts/screenshots.sh [--lang de,en]  # Play screenshots on the running emulato
 
 `:app`'s JVM tests are Compose UI tests on Robolectric in
 `app/src/testDebug/` (debug only: they run the app in demo mode, see below):
-the core flows — favorites, search, detail, alerts sheet — with
+the core flows — favorites, search, detail, alerts sheet, about sheet — with
 their accessibility semantics (Hissi#15). `HissiUiTest` launches
 `MainActivity` with stored demo favorites; `checkScreen()` runs the
 Accessibility Test Framework (`enableAccessibilityChecks()`, which under

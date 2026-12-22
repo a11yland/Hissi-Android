@@ -59,6 +59,11 @@
     <string name="about_privacy_title">Datenschutz</string>
     <string name="about_privacy_detail">Hissi braucht kein Konto und sammelt keine Daten. Favoriten liegen auf deinem Gerät, dein Standort verlässt das Gerät nicht.</string>
     <string name="about_version_label">Version</string>
+    <string name="about_feedback_title">Feedback</string>
+    <string name="about_feedback_detail">Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite.</string>
+    <string name="about_report_barrier">Barriere melden</string>
+    <string name="about_support">Support und Kontakt</string>
+    <string name="about_support_url">https://hissi.app/support/</string>
     <string name="shortcut_nearby_short">In der Nähe</string>
     <string name="shortcut_nearby_long">Stationen in der Nähe anzeigen</string>
     <string name="shortcut_favorites_short">Favoriten</string>

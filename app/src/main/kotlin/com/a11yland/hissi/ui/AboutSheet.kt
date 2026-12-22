@@ -57,12 +57,22 @@ object AttributionLinks {
     const val CC_BY_4 = "https://creativecommons.org/licenses/by/4.0/"
 }
 
+// Where "Barriere melden" leads (Hissi#10): the shared tracker of both apps
+// with the `a11y` and `Android` labels preset. The support page, which
+// carries the e-mail address for people without a GitHub account
+// (ACCESSIBILITY.md, Reporting process), is a string resource per language
+// (about_support_url), like the alerts guide.
+object FeedbackLinks {
+    const val REPORT_BARRIER = "https://github.com/a11yland/Hissi/issues/new?labels=a11y,Android"
+}
+
 // "Über Hissi", behind the app bar logo — the Android counterpart of the iOS
 // AboutSheet, a reference screen in sections: header (icon, name, tagline),
 // the feature rows the welcome sheet draws from, the data attribution
 // (required by accessibility.cloud's terms and the station data's CC BY
 // licenses, see AttributionFooter) as link
-// rows, a privacy note and the version.
+// rows, a privacy note and the version; the feedback rows (report a
+// barrier, support) follow the features, as on iOS.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutSheet(onDismiss: () -> Unit) {
@@ -116,6 +126,24 @@ fun AboutSheet(onDismiss: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     AppFeature.all.forEach { FeatureRow(it) }
                 }
+            }
+
+            // The way to report a barrier from inside the app (Hissi#10): the
+            // people most affected may never find the issue tracker. The
+            // visible text is the row's name, so Voice Access users can say
+            // "Barriere melden".
+            Section(stringResource(R.string.about_feedback_title)) {
+                Text(
+                    stringResource(R.string.about_feedback_detail),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LinkRow(stringResource(R.string.about_report_barrier)) {
+                    uriHandler.openUri(FeedbackLinks.REPORT_BARRIER)
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                val supportUrl = stringResource(R.string.about_support_url)
+                LinkRow(stringResource(R.string.about_support)) { uriHandler.openUri(supportUrl) }
             }
 
             Section(stringResource(R.string.about_data_title)) {

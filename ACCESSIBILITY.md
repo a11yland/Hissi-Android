@@ -69,10 +69,15 @@ What the code already does:
 - **Back from the detail screen** the favorites list keeps its scroll
   position, and the opened row gets the focus back for TalkBack and keyboard
   users (`ui/ContentScreen.kt`).
+- **Reporting a barrier.** "Über Hissi" has a Feedback section: "Barriere
+  melden" opens a new issue in the shared tracker with the `a11y` and
+  `Android` labels preset, "Support und Kontakt" the support page with the
+  e-mail address (`ui/AboutSheet.kt`, `FeedbackLinks`).
 - **Voice Access.** The map and Street View snippets are one button each whose
   accessible name contains the visible capsule text ("In Karten öffnen",
   "Street View öffnen"), so speaking what is on screen works
-  (`ui/MapSnippet.kt`, `ui/StreetViewSnippet.kt`). The Street View button
+  (`ui/MapSnippet.kt`, `ui/StreetViewSnippet.kt`); the about sheet link rows
+  are named by their visible text ("Barriere melden"). The Street View button
   only exists once a panorama is confirmed; without the Google Maps app it
   opens the panorama in the browser.
 - **Font scaling.** All text uses `sp` through the Material 3 type scale, in
@@ -137,10 +142,10 @@ What the code already does:
   (`ContentDescription`, `ClickableViewAccessibility`,
   `KeyboardInaccessibleWidget`, `LabelFor`, `GetContentDescriptionOverride`,
   `SmallSp`) as errors (`app/build.gradle.kts`), and Compose UI tests on
-  Robolectric for the core flows — favorites, search, detail, alerts sheet
-  (`app/src/testDebug`). They assert the promised semantics (rows speak the
-  status first, headings, move actions, named buttons with their role, the
-  switch) and check every actionable node
+  Robolectric for the core flows — favorites, search, detail, alerts sheet,
+  about sheet (`app/src/testDebug`). They assert the promised semantics (rows
+  speak the status first, headings, move actions, named buttons with their
+  role, the switch, the 48 dp feedback row) and check every actionable node
   of each visited screen for a name, and every one wholly on screen for a
   44 dp target (`SemanticsChecks`, itself tested in `SemanticsChecksTest`).
   The Accessibility Test Framework runs on every action
@@ -249,6 +254,10 @@ a11yland/Hissi) is fixed by the close button and Back handling in
   fixed ones in the same pull request.
 
 ## Reporting process
+
+In the app: "Über Hissi" (the logo in the app bar) → "Barriere melden" opens
+a new issue with the labels preset; "Support und Kontakt" leads to the
+e-mail address.
 
 Report barriers at https://github.com/a11yland/Hissi/issues — the tracker for both apps (website
 problems go to https://github.com/a11yland/Hissi-Web/issues). **Every
