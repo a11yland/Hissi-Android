@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
@@ -22,7 +23,7 @@ import org.robolectric.Shadows.shadowOf
 // resources: a wrong link in the app must fail the test, not move with it.
 class AboutSheetUiTest : HissiUiTest() {
     @Test
-    fun reportBarrierRowOpensTheTrackerWithTheLabelsPreset() = launch(favorites = false) {
+    fun reportBarrierRowOpensTheIssueFormInTheAppLanguage() = launch(favorites = false) {
         openAbout()
         val row = compose.onNode(
             hasText(string(R.string.about_report_barrier)) and hasRole(Role.Button) and
@@ -34,7 +35,13 @@ class AboutSheetUiTest : HissiUiTest() {
         compose.onNode(hasText(string(R.string.about_feedback_title)) and isHeading()).assertExists()
 
         row.performClick()
-        assertEquals("https://github.com/a11yland/Hissi/issues/new?labels=a11y,Android", nextBrowserUri())
+        // The German form (the tests' locale) with app, device and system
+        // prefilled; the exact value is FeedbackLinksTest's job in :core.
+        val uri = nextBrowserUri().orEmpty()
+        assertTrue(
+            uri,
+            uri.startsWith("https://github.com/a11yland/Hissi/issues/new?template=barriere-melden.yml&app=Hissi%20"),
+        )
     }
 
     @Test

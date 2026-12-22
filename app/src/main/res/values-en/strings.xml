@@ -62,6 +62,8 @@
     <string name="about_report_barrier">Report a barrier</string>
     <string name="about_support">Support and contact</string>
     <string name="about_support_url">https://hissi.app/en/support/</string>
+    <!-- The language of this resource set: picks the "Barriere melden" issue form (FeedbackLinks). -->
+    <string name="feedback_form_language">en</string>
     <string name="shortcut_nearby_short">Nearby</string>
     <string name="shortcut_nearby_long">Show nearby stations</string>
     <string name="shortcut_favorites_short">Favorites</string>
