@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.pm.PackageInfoCompat
 import com.a11yland.hissi.R
 
 // What the data attribution points to — one place for the URLs. The
@@ -69,7 +70,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     val version = remember {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        "${info.versionName} (${info.longVersionCode})"
+        "${info.versionName} (${PackageInfoCompat.getLongVersionCode(info)})"
     }
 
     // Straight to full height: the sheet is longer than the half-expanded
