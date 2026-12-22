@@ -35,7 +35,7 @@ class FavoritesUiTest : HissiUiTest() {
     private val favoriteCount get() = DemoFixtures.favoritePicks.size
 
     @Test
-    fun rowsSpeakTheStatusFirstAndCarryTheirActions() = launch(favorites = true) {
+    fun rowsSpeakStationThenStatusAndCarryTheirActions() = launch(favorites = true) {
         waitForFavorites()
         checkScreen()
 
@@ -47,7 +47,10 @@ class FavoritesUiTest : HissiUiTest() {
             it.config[SemanticsProperties.ContentDescription].joinToString()
         }
         DemoFixtures.favoritePicks.forEach { pick ->
-            assertTrue("no row for ${pick.station}", labels.any { pick.station in it })
+            // Which elevator first, then its status, as on iOS.
+            val label = labels.firstOrNull { it.startsWith(pick.station) }
+            assertTrue("no row starting with ${pick.station}: $labels", label != null)
+            assertTrue("no status after the station: $label", statusWords.any { ", $it" in label!! })
         }
         // Every row opens its detail and offers the moves a drag would do:
         // the first only down, the last only up.
