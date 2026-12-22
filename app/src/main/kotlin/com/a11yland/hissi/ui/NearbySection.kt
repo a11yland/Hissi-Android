@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -66,6 +67,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Composable
 fun NearbySection(search: SearchViewModel, onSelect: (String) -> Unit) {
     val context = LocalContext.current
+    // Strings read outside composition (announcements) come from
+    // LocalResources, which follows a configuration change.
+    val resources = LocalResources.current
     var state by remember { mutableStateOf<NearbyState>(NearbyState.Idle) }
     var stations by remember { mutableStateOf<List<NearbyStations.Station>>(emptyList()) }
     // Phase 1 has landed for the current fix — before that an empty list is
@@ -131,7 +135,7 @@ fun NearbySection(search: SearchViewModel, onSelect: (String) -> Unit) {
         when (state) {
             NearbyState.Locating -> {
                 hasLoaded = false
-                announcement = context.getString(R.string.nearby_locating)
+                announcement = resources.getString(R.string.nearby_locating)
                 val fix = withTimeoutOrNull(15_000) { currentLocation(context) }
                 state = if (fix == null) {
                     // Fall back to the button rather than an error screen —
@@ -143,11 +147,11 @@ fun NearbySection(search: SearchViewModel, onSelect: (String) -> Unit) {
                     // Phase 2 starts right away for any rows, so it rides
                     // along in the same sentence.
                     announcement = if (stations.isEmpty()) {
-                        context.getString(R.string.nearby_none_found)
+                        resources.getString(R.string.nearby_none_found)
                     } else {
-                        context.resources.getQuantityString(
+                        resources.getQuantityString(
                             R.plurals.nearby_found, stations.size, stations.size,
-                        ) + ", " + context.getString(R.string.updating_status)
+                        ) + ", " + resources.getString(R.string.updating_status)
                     }
                     NearbyState.Located
                 }

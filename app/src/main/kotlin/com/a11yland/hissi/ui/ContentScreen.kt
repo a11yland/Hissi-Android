@@ -72,6 +72,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -573,6 +574,9 @@ private fun FavoritesContent(
     // deprecated since API 36): the node below sits outside the LazyColumn so
     // it is always composed, and TalkBack reads every change of its text.
     val context = LocalContext.current
+    // Read when the announcement is made, not in composition: LocalResources
+    // follows a configuration change (lint LocalContextGetResourceValueCall).
+    val resources = LocalResources.current
     var announcement by remember { mutableStateOf("") }
     // Cleared for a frame first: a live region only speaks when its text
     // changes, and "Aktualisiert, keine Änderung" twice in a row is two
@@ -585,7 +589,7 @@ private fun FavoritesContent(
         }
     }
     val announceMove = { elevator: MonitoredElevator, position: Int, count: Int ->
-        announce(context.getString(R.string.moved_announcement, elevator.stationName, position, count))
+        announce(resources.getString(R.string.moved_announcement, elevator.stationName, position, count))
     }
 
     // A refresh's outcome (MonitorViewModel.refreshAnnouncement): the change
@@ -596,9 +600,9 @@ private fun FavoritesContent(
         val outcome = refreshAnnouncement ?: return@LaunchedEffect
         monitor.consumeRefreshAnnouncement()
         val messages = listOfNotNull(
-            outcome.alert?.let { "${alertTitle(context, it)}: ${alertBody(context, it)}" },
-            if (outcome.noChange) context.getString(R.string.refresh_no_change) else null,
-            outcome.failure?.let { failureNoticeSpoken(context, it) },
+            outcome.alert?.let { "${alertTitle(resources, it)}: ${alertBody(resources, it)}" },
+            if (outcome.noChange) resources.getString(R.string.refresh_no_change) else null,
+            outcome.failure?.let { failureNoticeSpoken(resources, it) },
         )
         if (messages.isNotEmpty()) announce(messages.joinToString(" "))
     }
@@ -768,7 +772,7 @@ private val FavoritesOrder.labelRes: Int
 // counterpart of the iOS failureNoticeView.
 @Composable
 private fun RefreshFailureCard(notice: RefreshFailureNotice) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     // The age moves on while the card stands.
     val minute by produceState(0) {
         while (true) {
@@ -776,8 +780,8 @@ private fun RefreshFailureCard(notice: RefreshFailureNotice) {
             value++
         }
     }
-    val (detail, spoken) = remember(notice, minute) {
-        failureNoticeDetail(context, notice, spoken = false) to failureNoticeSpoken(context, notice)
+    val (detail, spoken) = remember(notice, minute, resources) {
+        failureNoticeDetail(resources, notice, spoken = false) to failureNoticeSpoken(resources, notice)
     }
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -797,7 +801,7 @@ private fun RefreshFailureCard(notice: RefreshFailureNotice) {
             )
             Column(modifier = Modifier.padding(start = 10.dp)) {
                 Text(
-                    failureNoticeTitle(context, notice),
+                    failureNoticeTitle(resources, notice),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -818,7 +822,11 @@ private fun RefreshFailureCard(notice: RefreshFailureNotice) {
 @Composable
 private fun AlertsSheet(enabled: Boolean, onSetEnabled: (Boolean) -> Unit, onDismiss: () -> Unit) {
     // On the screen ground, so the card reads as a card — like the iOS sheet.
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.background,
+        dragHandle = { SheetDragHandle() },
+    ) {
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,

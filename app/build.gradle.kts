@@ -42,7 +42,8 @@ android {
         buildConfigField("String", "TRANSIT_TOKEN", "\"$escapedToken\"")
         manifestPlaceholders["mapsApiKey"] = mapsApiKey
         // Only the Play screenshot tests (scripts/screenshots.sh) are
-        // instrumented; CI's unit tests stay on the JVM in :core.
+        // instrumented; CI's tests stay on the JVM (:core, and the Compose
+        // UI tests under Robolectric in app/src/testDebug).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -79,6 +80,32 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildToolsVersion = "36.0.0"
+
+    // Compose UI tests on the JVM (Robolectric), in app/src/testDebug: debug
+    // only, because they run the app in demo mode (DemoMode, ignored by
+    // release builds). Robolectric needs the merged resources.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
+    // Android lint runs on CI (`:app:lintDebug`). Errors fail the build;
+    // the accessibility checks are raised to errors so a missing label or a
+    // non-focusable clickable view cannot slip through as a warning. They
+    // cover Views and resources; Compose semantics are checked by the UI
+    // tests (app/src/testDebug). Plain warnings stay warnings; there is no
+    // baseline — the errors lint found when it joined CI were fixed.
+    lint {
+        abortOnError = true
+        error += setOf(
+            "ContentDescription",
+            "ClickableViewAccessibility",
+            "KeyboardInaccessibleWidget",
+            "LabelFor",
+            "GetContentDescriptionOverride",
+            // Text below 12 sp.
+            "SmallSp",
+        )
+    }
 }
 
 dependencies {
@@ -101,6 +128,20 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.compose.ui.test.junit4.accessibility)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.junit)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    // A WorkManager for the UI tests: Robolectric does not run the startup
+    // initializer, and the alerts toggle schedules work.
+    testImplementation(libs.androidx.work.testing)
+    // The empty activity createComposeRule() hosts content in
+    // (SemanticsChecksTest); Robolectric only starts declared activities.
+    debugImplementation(libs.compose.ui.test.manifest)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

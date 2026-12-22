@@ -51,8 +51,8 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlin.math.abs
 import kotlin.math.max
 import kotlinx.coroutines.withTimeoutOrNull
@@ -165,7 +165,7 @@ fun MapSnippet(
                 myLocationButtonEnabled = false,
             ),
         ) {
-            Marker(state = MarkerState(position = position), title = stationName)
+            Marker(state = rememberUpdatedMarkerState(position = position), title = stationName)
         }
         // Lite mode swallows no clicks, but the overlay guarantees one tap
         // surface with one accessible name regardless of map internals.
