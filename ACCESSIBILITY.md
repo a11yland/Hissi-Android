@@ -84,7 +84,9 @@ What the code already does:
 - **Target size.** Material icon buttons and text buttons use the 48 dp
   minimum, including the "Einstellungen öffnen" and battery-settings actions
   and the three actions of the vendor-autostart hint;
-  the about sheet link rows are at least 48 dp tall. The pinned action above
+  the about sheet link rows are at least 48 dp tall; the sheets' drag handle
+  (a button for TalkBack and Switch Access) is widened from Material's 32 dp
+  to 48 dp (`ui/SheetDragHandle.kt`). The pinned action above
   the search field, the nearby opt-in button and the recent-search chips
   (including their remove button) are at least 44 dp tall on purpose (2.5.5,
   `ui/ContentScreen.kt` `PinnedAction`, `ui/NearbySection.kt`,
