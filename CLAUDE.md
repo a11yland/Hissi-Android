@@ -127,7 +127,10 @@ comments in the catalog before bumping anything.
   - `ui/`: one screen, no navigation library. `ContentScreen` switches between
     favorites, recents (with `NearbySection`) and search results based on
     search focus and query; the detail screen (`ElevatorDetailScreen`) is a
-    state-based overlay. ViewModels: `MonitorViewModel` (favorites, refresh,
+    state-based overlay, and so is `StationScreen`, which a nearby row opens
+    (all elevators of the station; a station's only elevator opens its detail
+    right away). Back from it lands on the nearby list with the same rows
+    (`NearbyListState`, held by `ContentScreen`) and without the keyboard. ViewModels: `MonitorViewModel` (favorites, refresh,
     order, alerts, onboarding) and `SearchViewModel` (two-phase search: instant
     from cached catalog or bundled seed, then live statuses). Map and Street
     View snippets use maps-compose in lite/display-only mode and hand off to

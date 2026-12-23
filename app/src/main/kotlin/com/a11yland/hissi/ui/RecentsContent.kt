@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.a11yland.hissi.R
+import com.a11yland.hissi.core.NearbyStations
 
 // Recent searches as tappable chips while the search field is focused and
 // empty — the Android counterpart of RecentSearchChips: 44 dp tall like the
@@ -35,7 +36,12 @@ import com.a11yland.hissi.R
 // field.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RecentsContent(search: SearchViewModel, onPick: (String) -> Unit) {
+internal fun RecentsContent(
+    search: SearchViewModel,
+    nearby: NearbyListState,
+    onOpenStation: (NearbyStations.Station) -> Unit,
+    onPick: (String) -> Unit,
+) {
     val recents by search.recents.collectAsState()
 
     Column(
@@ -45,7 +51,7 @@ fun RecentsContent(search: SearchViewModel, onPick: (String) -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        NearbySection(search = search, onSelect = onPick)
+        NearbySection(search = search, nearby = nearby, onSelect = onOpenStation)
 
         if (recents.isEmpty()) {
             NoticeCard(text = stringResource(R.string.no_recents_hint), icon = Icons.Filled.History)

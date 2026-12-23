@@ -33,6 +33,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.a11yland.hissi.R
+import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.SearchHighlight
 import com.a11yland.hissi.core.TransitNetwork
 
@@ -45,7 +46,7 @@ fun SearchResultsContent(
     search: SearchViewModel,
     monitor: MonitorViewModel,
     query: String,
-    onOpen: (com.a11yland.hissi.core.MonitoredElevator) -> Unit,
+    onOpen: (MonitoredElevator) -> Unit,
 ) {
     val regions by search.regions.collectAsState()
     val isLoading by search.isLoading.collectAsState()
@@ -115,14 +116,12 @@ fun SearchResultsContent(
                             key = { "row-${regionGroup.id}-${group.id}-${section.id}-${section.elevators[it].id}" },
                         ) { index ->
                             val elevator = section.elevators[index]
-                            ElevatorRow(
+                            ElevatorResultRow(
                                 elevator = elevator,
-                                modifier = Modifier.clickable { onOpen(elevator) },
-                            ) {
-                                FavoriteStar(isFavorite = elevator.id in favoriteIds) {
-                                    monitor.toggleFavorite(elevator)
-                                }
-                            }
+                                isFavorite = elevator.id in favoriteIds,
+                                onToggleFavorite = { monitor.toggleFavorite(elevator) },
+                                onOpen = { onOpen(elevator) },
+                            )
                         }
                     }
                 }
@@ -131,10 +130,24 @@ fun SearchResultsContent(
     }
 }
 
+// One elevator with its favorite star, opening the elevator's detail — in the
+// search results and on the station screen.
+@Composable
+internal fun ElevatorResultRow(
+    elevator: MonitoredElevator,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onOpen: () -> Unit,
+) {
+    ElevatorRow(elevator = elevator, modifier = Modifier.clickable(onClick = onOpen)) {
+        FavoriteStar(isFavorite = isFavorite, onToggle = onToggleFavorite)
+    }
+}
+
 // Subtle banner while the shown results are the instant (possibly stale)
 // phase and the live refresh is still pending.
 @Composable
-private fun RefreshingNotice() {
+internal fun RefreshingNotice() {
     // Announced when it appears — otherwise a TalkBack user reading the rows
     // never learns that they are the stale phase.
     Row(
@@ -208,9 +221,10 @@ private fun StationHeader(name: String, networks: List<TransitNetwork>, query: S
     }
 }
 
-// Subheader row separating the networks inside an S+U station.
+// Subheader row separating the networks inside an S+U station (search results
+// and station screen).
 @Composable
-private fun NetworkSubheader(network: TransitNetwork) {
+internal fun NetworkSubheader(network: TransitNetwork) {
     val spoken = spokenNetworkName(network) ?: networkLabel(network)
     Row(
         modifier = Modifier

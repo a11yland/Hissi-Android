@@ -262,4 +262,86 @@ class NearbyStationsTest {
         assertContentEquals(NearbyStations.restated(before, fresh), NearbyStations.afterRefresh(before, fresh))
         assertEquals(0, NearbyStations.afterRefresh(before, fresh)[0].unknownCount)
     }
+
+    // MARK: Station view
+
+    private fun record(
+        id: String,
+        description: String,
+        networks: Set<TransitNetwork> = emptySet(),
+        isWorking: Boolean?,
+        reason: String? = null,
+        since: Long? = null,
+    ) = AccessibilityCloudClient.Equipment(
+        id = id, stationId = "1", stationName = "A", stationNetworks = networks,
+        description = description, isWorking = isWorking, lastUpdateEpochMillis = since,
+        statusSinceEpochMillis = since, stateExplanation = reason, latitude = 52.52, longitude = 13.41,
+    )
+
+    private fun nearest(records: Map<String, AccessibilityCloudClient.Equipment>) =
+        NearbyStations.nearest(latitude = 52.52, longitude = 13.41, catalog = records.values.toList()).first()
+
+    private fun byId(vararg records: AccessibilityCloudClient.Equipment) = records.associateBy { it.id }
+
+    // Tapping a row opens exactly the elevators it counted, grouped like the
+    // search results.
+    @Test
+    fun stationGroupsTheRowsElevatorsByNetwork() {
+        val records = byId(
+            record("1", "Bahnsteig S-Bahn", isWorking = true),
+            record("2", "Bahnsteig U8", isWorking = false, reason = "Defekt"),
+            record("3", "Bahnsteig U8", isWorking = null),
+        )
+        val group = SearchGrouping.station(nearest(records), records)
+
+        assertEquals("A", group.station.name)
+        assertEquals(listOf(TransitNetwork.UBahn, TransitNetwork.SBahn), group.networks)
+        assertEquals(listOf("2", "3"), group.sections[0].elevators.map { it.id })
+        assertEquals(listOf(false, null), group.sections[0].elevators.map { it.isWorking })
+        assertEquals("Defekt", group.sections[0].elevators[0].stateExplanation)
+        assertEquals(listOf("1"), group.sections[1].elevators.map { it.id })
+    }
+
+    // A targeted answer has no transport modes: it changes the status and its
+    // reason, never the section the elevator sits in.
+    @Test
+    fun freshStatusDoesNotMoveElevatorsBetweenSections() {
+        val records = byId(record("1", "Straße", networks = setOf(TransitNetwork.SBahn), isWorking = true))
+        val before = nearest(records)
+        val fresh = byId(record("1", "Straße", isWorking = false, reason = "Defekt", since = 1_000_000))
+        val after = NearbyStations.afterRefresh(listOf(before), fresh).single()
+
+        val group = SearchGrouping.station(after, records, fresh)
+        assertEquals(SearchGrouping.station(before, records).networks, group.networks)
+        val elevator = group.sections.single().elevators.single()
+        assertEquals(false, elevator.isWorking)
+        assertEquals("Defekt", elevator.stateExplanation)
+        assertEquals(1_000_000, elevator.statusSinceEpochMillis)
+    }
+
+    // After a failed refresh the row is unknown; the snapshot's reason and
+    // dates belong to a status that is no longer shown.
+    @Test
+    fun failedRefreshDropsTheSnapshotsDetails() {
+        val records = byId(record("1", "Straße", isWorking = false, reason = "Defekt", since = 1_000_000))
+        val station = NearbyStations.afterRefresh(listOf(nearest(records)), emptyMap()).single()
+
+        val elevator = SearchGrouping.station(station, records).sections.single().elevators.single()
+        assertEquals(null, elevator.isWorking)
+        assertEquals(null, elevator.stateExplanation)
+        assertEquals(null, elevator.statusSinceEpochMillis)
+        assertEquals(null, elevator.lastUpdatedEpochMillis)
+    }
+
+    // What the detail fetched goes back into the station's row.
+    @Test
+    fun replacingUpdatesOneElevatorOfTheStation() {
+        val records = byId(record("1", "Straße", isWorking = true), record("2", "Straße", isWorking = true))
+        val group = SearchGrouping.station(nearest(records), records)
+        val broken = group.sections.single().elevators.first().copy(isWorking = false)
+
+        val after = SearchGrouping.replacing(group, id = "1", elevator = broken)
+        assertEquals(listOf("1", "2"), after.sections.flatMap { it.elevators }.map { it.id })
+        assertEquals(listOf(false, true), after.sections.flatMap { it.elevators }.map { it.isWorking })
+    }
 }

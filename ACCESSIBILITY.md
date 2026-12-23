@@ -44,7 +44,10 @@ What the code already does:
   title and carries the station name as a heading. The heading is the
   visible headline below the app bar, so touching the name speaks it;
   traversal indices make TalkBack read back, station, favorite star, status —
-  the same order as VoiceOver on iOS. The nearby block's title
+  the same order as VoiceOver on iOS. The station screen opened from a nearby
+  row has a pane title and a heading too, its network subheaders are headings,
+  and its rows are the search results' (`ui/StationScreen.kt`); back returns to
+  the nearby list. The nearby block's title
   is a heading (`ui/ElevatorDetailScreen.kt`, `ui/NearbySection.kt`).
 - **No drag-only interaction.** Favorites can be reordered by long-press
   drag; "Reihenfolge ändern" in the sort menu shows up/down arrow buttons in

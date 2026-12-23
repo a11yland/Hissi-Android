@@ -11,15 +11,19 @@ import com.a11yland.hissi.core.EquipmentCatalog
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.NearbyStations
 import com.a11yland.hissi.core.RecentSearchesStore
+import com.a11yland.hissi.core.RefreshInterval
 import com.a11yland.hissi.core.RegionGroup
 import com.a11yland.hissi.core.SearchGrouping
+import com.a11yland.hissi.core.StationGroup
 import com.a11yland.hissi.core.StatusMerge
 import com.a11yland.hissi.data.AppContainer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -93,6 +97,9 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
             .getOrNull()?.get(elevator.id) ?: return null
         val merged = StatusMerge.apply(record, elevator, replacingMetadata = true)
         _regions.value = SearchGrouping.replacing(_regions.value, id = elevator.id, elevator = merged)
+        _station.update { open ->
+            open?.copy(group = SearchGrouping.replacing(open.group, id = elevator.id, elevator = merged))
+        }
         return merged
     }
 
@@ -102,11 +109,17 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
         val seed = container.seed()
         val stations = container.seedStations()
         val snapshot = container.catalog().snapshot()
-        return withContext(Dispatchers.Default) {
+        nearbyFresh = emptyMap()
+        nearbyRefreshedAt = null
+        val (nearest, records) = withContext(Dispatchers.Default) {
             val catalog = snapshot
                 ?: EquipmentCatalog.overlaid(live = emptyList(), seed = seed, stations = stations)
-            NearbyStations.nearest(latitude, longitude, catalog)
+            val nearest = NearbyStations.nearest(latitude, longitude, catalog)
+            val shown = NearbyStations.elevatorIds(nearest)
+            nearest to catalog.filter { it.id in shown }.associateBy { it.id }
         }
+        nearbyRecords = records
+        return nearest
     }
 
     // Phase 2 of the nearby suggestions: one targeted request over exactly the
@@ -118,7 +131,82 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
         stations: List<NearbyStations.Station>,
     ): List<NearbyStations.Station> {
         val fresh = container.catalog().equipment(NearbyStations.elevatorIds(stations))
+        nearbyFresh = fresh
+        nearbyRefreshedAt = answeredAt(fresh)
         return NearbyStations.afterRefresh(stations, fresh)
+    }
+
+    // What the nearby rows were built from: the catalog records by id, the
+    // last status answer on top, and when that came (null while it is out or
+    // after it failed).
+    private var nearbyRecords: Map<String, AccessibilityCloudClient.Equipment> = emptyMap()
+    private var nearbyFresh: Map<String, AccessibilityCloudClient.Equipment> = emptyMap()
+    private var nearbyRefreshedAt: Long? = null
+
+    // Whether the rows' statuses are recent enough to stand without another
+    // request — on the way back from a station.
+    val nearbyIsCurrent: Boolean get() = isCurrent(nearbyRefreshedAt)
+
+    private fun isCurrent(refreshedAt: Long?): Boolean =
+        refreshedAt != null &&
+            System.currentTimeMillis() - refreshedAt < RefreshInterval.cacheReuse.inWholeMilliseconds
+
+    private fun answeredAt(fresh: Map<String, AccessibilityCloudClient.Equipment>): Long? =
+        if (fresh.isEmpty()) null else System.currentTimeMillis()
+
+    // The station opened from "In der Nähe" (StationScreen). Here rather than
+    // in the composition, so it survives a rotation.
+    data class OpenStation(
+        val row: NearbyStations.Station,
+        val records: Map<String, AccessibilityCloudClient.Equipment>,
+        val group: StationGroup,
+        val refreshedAt: Long?,
+        val isRefreshing: Boolean = false,
+    )
+
+    private val _station = MutableStateFlow<OpenStation?>(null)
+    val station: StateFlow<OpenStation?> = _station.asStateFlow()
+
+    // Opens a nearby row's station. A station's only elevator is returned
+    // instead, for the caller to show right away — a list of one would just
+    // be another tap.
+    fun openStation(row: NearbyStations.Station): MonitoredElevator? {
+        val group = SearchGrouping.station(row, nearbyRecords, nearbyFresh)
+        if (row.total == 1) group.sections.firstOrNull()?.let { return it.elevators.first() }
+        _station.value = OpenStation(row, nearbyRecords, group, nearbyRefreshedAt)
+        return null
+    }
+
+    fun closeStation() {
+        _station.value = null
+    }
+
+    // One targeted request over the open station's elevators — skipped while
+    // the nearby list's answer (or the screen's last one) is still current. A
+    // failed request leaves every status unknown, as in the nearby list:
+    // nothing on the screen says how old the snapshot's status is.
+    suspend fun refreshStation() {
+        val open = _station.value ?: return
+        if (isCurrent(open.refreshedAt)) return
+        _station.update { it?.copy(isRefreshing = true) }
+        try {
+            val fresh = try {
+                container.catalog().equipment(NearbyStations.elevatorIds(listOf(open.row)))
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                emptyMap()
+            }
+            val row = NearbyStations.afterRefresh(listOf(open.row), fresh).single()
+            _station.update {
+                it?.copy(
+                    group = SearchGrouping.station(row, open.records, fresh),
+                    refreshedAt = answeredAt(fresh),
+                )
+            }
+        } finally {
+            _station.update { it?.copy(isRefreshing = false) }
+        }
     }
 
     // Called debounced on every query change; the caller cancels the previous
