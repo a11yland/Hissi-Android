@@ -173,7 +173,11 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
     fun openStation(row: NearbyStations.Station): MonitoredElevator? {
         val group = SearchGrouping.station(row, nearbyRecords, nearbyFresh)
         if (row.total == 1) group.sections.firstOrNull()?.let { return it.elevators.first() }
-        _station.value = OpenStation(row, nearbyRecords, group, nearbyRefreshedAt)
+        _station.value = OpenStation(
+            row, nearbyRecords, group, nearbyRefreshedAt,
+            // From the first frame on: refreshStation is about to ask.
+            isRefreshing = !nearbyIsCurrent,
+        )
         return null
     }
 
