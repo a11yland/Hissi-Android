@@ -157,20 +157,22 @@ fun ContentScreen(
         search.requestNearby()
         searchFocus.requestFocus()
     }
-    LaunchedEffect(nearbyRequests) {
-        if (nearbyRequests > 0) showNearby()
-    }
     val searchFocused by searchInteraction.collectIsFocusedAsState()
     // Leaving the search: drop the focus and the keyboard, which takes the
     // screen back to the favorites (the mode derives from focus and query).
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    // A station opened from the nearby block takes the screen's place, and the
+    // field loses its focus with it. This keeps the search open meanwhile, so
+    // back finds the nearby list — without raising the keyboard over it.
+    var searchHeld by rememberSaveable { mutableStateOf(false) }
     val leaveSearch: () -> Unit = {
         query = ""
+        searchHeld = false
         focusManager.clearFocus()
         keyboard?.hide()
     }
-    BackHandler(enabled = searchFocused || query.isNotEmpty()) { leaveSearch() }
+    BackHandler(enabled = searchFocused || searchHeld || query.isNotEmpty()) { leaveSearch() }
     val favorites by monitor.favorites.collectAsState()
     val isRefreshing by monitor.isLoading.collectAsState()
     val pendingOnboarding by monitor.pendingOnboarding.collectAsState()
@@ -218,11 +220,29 @@ fun ContentScreen(
         selected = null
         focusReturnPending = openedFavoriteId != null
     }
+    // The station opened from the nearby block, below the detail: an elevator
+    // opened from it leads back to it.
+    val station by search.station.collectAsState()
+    val stationListState = remember(station?.row?.id) { LazyListState() }
+    val nearbyList = remember { NearbyListState() }
+    LaunchedEffect(nearbyRequests) {
+        if (nearbyRequests == 0) return@LaunchedEffect
+        if (station != null) {
+            // The nearby list is right behind the station.
+            selected = null
+            search.closeStation()
+        } else {
+            showNearby()
+        }
+    }
 
     val mode = when {
         query.isNotBlank() -> Mode.Results
-        searchFocused -> Mode.Recents
+        searchFocused || searchHeld -> Mode.Recents
         else -> Mode.Favorites
+    }
+    LaunchedEffect(mode) {
+        if (mode != Mode.Recents) nearbyList.reset()
     }
 
     // Refresh on (re)entering the foreground, then every 30 minutes while it
@@ -331,6 +351,18 @@ fun ContentScreen(
                 onToggleFavorite = { monitor.toggleFavorite(live) },
                 onBack = closeDetail,
             )
+        } else if (station != null) {
+            BackHandler(onBack = search::closeStation)
+            StationScreen(
+                search = search,
+                monitor = monitor,
+                listState = stationListState,
+                onOpen = {
+                    openedFavoriteId = null
+                    selected = it
+                },
+                onBack = search::closeStation,
+            )
         } else {
             pendingOnboarding?.let { sheet ->
                 OnboardingSheet(sheet = sheet, onDismiss = { monitor.dismissOnboarding() })
@@ -434,8 +466,8 @@ fun ContentScreen(
                                             contentDescription = stringResource(R.string.clear_search),
                                         )
                                     }
-                                } else if (searchFocused) {
-                                    // Empty but focused (recents mode): the way back
+                                } else if (mode == Mode.Recents) {
+                                    // Empty but open (recents mode): the way back
                                     // to the favorites.
                                     IconButton(onClick = leaveSearch) {
                                         Icon(
@@ -479,6 +511,12 @@ fun ContentScreen(
                         )
                         Mode.Recents -> RecentsContent(
                             search = search,
+                            nearby = nearbyList,
+                            onOpenStation = { row ->
+                                searchHeld = true
+                                openedFavoriteId = null
+                                selected = search.openStation(row)
+                            },
                             onPick = { term ->
                                 query = term
                                 search.addRecent(term)

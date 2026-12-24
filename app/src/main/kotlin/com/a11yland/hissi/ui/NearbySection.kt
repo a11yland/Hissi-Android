@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +55,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 // "In der Nähe" block on the recents screen, mirroring the iOS
 // NearbyStationsSection: a priming button until the user opts in, then the
 // stations within walking distance (on-device sort over the catalog
-// snapshot) as tappable rows that run the station search. One-shot fix, used
+// snapshot) as tappable rows that open the station. One-shot fix, used
 // in memory only — never stored; the permission prompt fires only from the
 // button tap. The header names the radius so an empty list reads as
 // "nothing within reach" rather than as a failure.
@@ -65,16 +66,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 // re-states the rows. A failed refresh keeps what is on screen — nearby is a
 // suggestion, not a core flow.
 @Composable
-fun NearbySection(search: SearchViewModel, onSelect: (String) -> Unit) {
+internal fun NearbySection(
+    search: SearchViewModel,
+    nearby: NearbyListState,
+    onSelect: (NearbyStations.Station) -> Unit,
+) {
     val context = LocalContext.current
     // Strings read outside composition (announcements) come from
     // LocalResources, which follows a configuration change.
     val resources = LocalResources.current
-    var state by remember { mutableStateOf<NearbyState>(NearbyState.Idle) }
-    var stations by remember { mutableStateOf<List<NearbyStations.Station>>(emptyList()) }
-    // Phase 1 has landed for the current fix — before that an empty list is
-    // "not loaded yet", not "nothing within reach".
-    var hasLoaded by remember { mutableStateOf(false) }
     var isRefreshingStatus by remember { mutableStateOf(false) }
     // What the locating says without moving focus: "Standort wird ermittelt
     // …", then the result. Spoken through a polite live region (see below) —
@@ -91,14 +91,14 @@ fun NearbySection(search: SearchViewModel, onSelect: (String) -> Unit) {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
-        state = if (grants.values.any { it }) NearbyState.Locating else NearbyState.Denied
+        nearby.state = if (grants.values.any { it }) NearbyState.Locating else NearbyState.Denied
     }
 
     // The button's job, also run for the favorites screen's entry: locate if
     // allowed, else ask — the prompt only ever fires from a tap.
     val requestLocation = {
         if (hasLocationPermission(context)) {
-            state = NearbyState.Locating
+            nearby.state = NearbyState.Locating
         } else {
             permissionLauncher.launch(
                 arrayOf(
@@ -116,41 +116,41 @@ fun NearbySection(search: SearchViewModel, onSelect: (String) -> Unit) {
     LaunchedEffect(nearbyRequested) {
         if (!nearbyRequested) return@LaunchedEffect
         search.consumeNearbyRequest()
-        if (state == NearbyState.Idle || state == NearbyState.Denied) requestLocation()
+        if (nearby.state == NearbyState.Idle || nearby.state == NearbyState.Denied) requestLocation()
     }
 
     // Permission already granted in an earlier session: no button ceremony,
     // locate straight away. On resume, so a grant made over in the system
     // settings takes effect on return, not on the next visit.
     LifecycleResumeEffect(Unit) {
-        if (state != NearbyState.Locating && state != NearbyState.Located &&
+        if (nearby.state != NearbyState.Locating && nearby.state != NearbyState.Located &&
             hasLocationPermission(context)
         ) {
-            state = NearbyState.Locating
+            nearby.state = NearbyState.Locating
         }
         onPauseOrDispose { }
     }
 
-    LaunchedEffect(state) {
-        when (state) {
+    LaunchedEffect(nearby.state) {
+        when (nearby.state) {
             NearbyState.Locating -> {
-                hasLoaded = false
+                nearby.hasLoaded = false
                 announcement = resources.getString(R.string.nearby_locating)
                 val fix = withTimeoutOrNull(15_000) { currentLocation(context) }
-                state = if (fix == null) {
+                nearby.state = if (fix == null) {
                     // Fall back to the button rather than an error screen —
                     // nearby is a suggestion, not a core flow.
                     NearbyState.Idle
                 } else {
-                    stations = search.nearbyStations(fix.first, fix.second)
-                    hasLoaded = true
+                    nearby.stations = search.nearbyStations(fix.first, fix.second)
+                    nearby.hasLoaded = true
                     // Phase 2 starts right away for any rows, so it rides
                     // along in the same sentence.
-                    announcement = if (stations.isEmpty()) {
+                    announcement = if (nearby.stations.isEmpty()) {
                         resources.getString(R.string.nearby_none_found)
                     } else {
                         resources.getQuantityString(
-                            R.plurals.nearby_found, stations.size, stations.size,
+                            R.plurals.nearby_found, nearby.stations.size, nearby.stations.size,
                         ) + ", " + resources.getString(R.string.updating_status)
                     }
                     NearbyState.Located
@@ -160,11 +160,12 @@ fun NearbySection(search: SearchViewModel, onSelect: (String) -> Unit) {
             // the rows are already on screen while the request is out. A
             // failed request leaves them unknown (NearbyStations.afterRefresh).
             NearbyState.Located -> {
-                if (stations.isEmpty()) return@LaunchedEffect
+                // Back from a station with the rows still current: no request.
+                if (nearby.stations.isEmpty() || search.nearbyIsCurrent) return@LaunchedEffect
                 isRefreshingStatus = true
                 try {
-                    runCatching { search.restatedNearby(stations) }
-                        .getOrNull()?.let { stations = it }
+                    runCatching { search.restatedNearby(nearby.stations) }
+                        .getOrNull()?.let { nearby.stations = it }
                 } finally {
                     isRefreshingStatus = false
                 }
@@ -225,7 +226,7 @@ fun NearbySection(search: SearchViewModel, onSelect: (String) -> Unit) {
             )
         }
 
-        when (state) {
+        when (nearby.state) {
             // 44 dp like the pinned nearby button — the two read as one entry.
             NearbyState.Idle -> OutlinedButton(onClick = requestLocation, modifier = Modifier.heightIn(min = 44.dp)) {
                 Icon(Icons.Filled.LocationOn, contentDescription = null)
@@ -273,15 +274,15 @@ fun NearbySection(search: SearchViewModel, onSelect: (String) -> Unit) {
             }
 
             NearbyState.Located -> Column {
-                if (hasLoaded && stations.isEmpty()) {
+                if (nearby.hasLoaded && nearby.stations.isEmpty()) {
                     NoticeCard(
                         text = stringResource(R.string.nearby_none_found),
                         icon = Icons.Filled.LocationOff,
                     )
                 }
-                stations.forEachIndexed { index, station ->
-                    NearbyStationRow(station, onSelect = { onSelect(station.name) })
-                    if (index < stations.lastIndex) HorizontalDivider()
+                nearby.stations.forEachIndexed { index, station ->
+                    NearbyStationRow(station, onSelect = { onSelect(station) })
+                    if (index < nearby.stations.lastIndex) HorizontalDivider()
                 }
             }
         }
@@ -362,7 +363,27 @@ private fun stationStatusText(station: NearbyStations.Station): String = when {
     else -> stringResource(R.string.all_working)
 }
 
-private enum class NearbyState { Idle, Locating, Denied, Located }
+internal enum class NearbyState { Idle, Locating, Denied, Located }
+
+// The block's located rows. Held by the screen (ContentScreen), not the
+// block: the block leaves the composition while a station is open, and the way
+// back has to find the same rows instead of locating again.
+@Stable
+internal class NearbyListState {
+    var state by mutableStateOf(NearbyState.Idle)
+    var stations by mutableStateOf<List<NearbyStations.Station>>(emptyList())
+
+    // Phase 1 has landed for the current fix — before that an empty list is
+    // "not loaded yet", not "nothing within reach".
+    var hasLoaded by mutableStateOf(false)
+
+    // The search was left: the next visit locates anew, as positions age.
+    fun reset() {
+        state = NearbyState.Idle
+        stations = emptyList()
+        hasLoaded = false
+    }
+}
 
 // "350 m" / "1,2 km" / "1 km", locale-formatted; whole kilometres drop the
 // decimal so the radius reads as "1 km", not "1,0 km".

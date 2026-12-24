@@ -70,17 +70,48 @@ object SearchGrouping {
     fun replacing(regions: List<RegionGroup>, id: String, elevator: MonitoredElevator): List<RegionGroup> =
         regions.map { region ->
             region.copy(
-                stations = region.stations.map { station ->
-                    station.copy(
-                        sections = station.sections.map { section ->
-                            section.copy(
-                                elevators = section.elevators.map { if (it.id == id) elevator else it },
-                            )
-                        },
-                    )
-                },
+                stations = region.stations.map { replacing(it, id, elevator) },
             )
         }
+
+    // The same swap within one station (the station screen).
+    fun replacing(station: StationGroup, id: String, elevator: MonitoredElevator): StationGroup =
+        station.copy(
+            sections = station.sections.map { section ->
+                section.copy(elevators = section.elevators.map { if (it.id == id) elevator else it })
+            },
+        )
+
+    // The elevators behind one "In der Nähe" row, grouped like a search
+    // result — what tapping the row opens. Which elevators, and what each is
+    // (name, networks, coordinates), comes from the catalog records the row
+    // was built from: a targeted status answer carries no transport modes, so
+    // grouping by it would move elevators between the network sections when it
+    // lands. Only the status and what explains it come from `fresh`.
+    //
+    // The row's status leads. Where the details belong to another status —
+    // after a failed refresh the row is unknown (NearbyStations.afterRefresh)
+    // while the record still says "außer Betrieb" — they are dropped.
+    fun station(
+        station: NearbyStations.Station,
+        records: Map<String, AccessibilityCloudClient.Equipment>,
+        fresh: Map<String, AccessibilityCloudClient.Equipment> = emptyMap(),
+    ): StationGroup {
+        val elevators = station.elevators.mapNotNull { elevator ->
+            val record = records[elevator.id] ?: return@mapNotNull null
+            val details = (fresh[elevator.id] ?: record).takeIf { it.isWorking == elevator.isWorking }
+            record.copy(
+                isWorking = elevator.isWorking,
+                lastUpdateEpochMillis = details?.lastUpdateEpochMillis,
+                statusSinceEpochMillis = details?.statusSinceEpochMillis,
+                stateExplanation = details?.stateExplanation,
+            )
+        }
+        return StationGroup(
+            station = StationSearchResult(stationId = station.name, name = station.name),
+            sections = networkSections(elevators),
+        )
+    }
 
     private fun networkSections(items: List<AccessibilityCloudClient.Equipment>): List<NetworkSection> =
         items.groupBy { equipment ->
