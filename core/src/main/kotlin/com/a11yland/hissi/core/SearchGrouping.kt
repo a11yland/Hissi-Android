@@ -22,6 +22,11 @@ data class NetworkSection(val network: TransitNetwork, val elevators: List<Monit
 data class StationGroup(val station: StationSearchResult, val sections: List<NetworkSection>) {
     val id: String get() = station.stationId
     val networks: List<TransitNetwork> get() = sections.map { it.network }
+
+    // The logos in the station's title (FR2): none where the station spans
+    // several networks — there each network group carries its own, and the
+    // title would only repeat them.
+    val titleNetworks: List<TransitNetwork> get() = if (sections.size > 1) emptyList() else networks
 }
 
 // Top level of the results: Berlin before Brandenburg. The header is only

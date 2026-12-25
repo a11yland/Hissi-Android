@@ -41,7 +41,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -52,13 +51,12 @@ import com.a11yland.hissi.core.NearbyStations
 import java.util.Locale
 import kotlinx.coroutines.withTimeoutOrNull
 
-// "In der Nähe" block on the recents screen, mirroring the iOS
-// NearbyStationsSection: a priming button until the user opts in, then the
-// stations within walking distance (on-device sort over the catalog
-// snapshot) as tappable rows that open the station. One-shot fix, used
-// in memory only — never stored; the permission prompt fires only from the
-// button tap. The header names the radius so an empty list reads as
-// "nothing within reach" rather than as a failure.
+// The nearby screen's content (title and radius are the screen's headline,
+// in ContentScreen), mirroring the iOS NearbyStationsSection: a priming
+// button until the user opts in, then the stations within walking distance
+// (on-device sort over the catalog snapshot) as tappable rows that open the
+// station. One-shot fix, used in memory only — never stored; the permission
+// prompt fires only from a tap.
 //
 // Statuses land in two phases, like the search: the snapshot renders
 // instantly and may be stale or status-less (first launch previews from the
@@ -82,8 +80,6 @@ internal fun NearbySection(
     // users that the rows arrived. Set once per step: the status refresh
     // ending is not re-announced, the rows say their status when focused.
     var announcement by remember { mutableStateOf("") }
-    // "1 km", formatted like the row distances.
-    val radiusLabel = remember { distanceLabel(NearbyStations.WALKING_RADIUS_METERS) }
 
     // Fine and coarse together: Android 12+ ignores a fine-only request
     // outright (no dialog, instant denial). An "approximate" choice grants
@@ -110,8 +106,8 @@ internal fun NearbySection(
     }
 
     // "Stationen in der Nähe anzeigen" tapped on the favorites screen: the
-    // search field is focused (which composes this section) and the request
-    // flag is up — start right away instead of showing the button again.
+    // nearby screen is up (which composes this section) and the request flag
+    // is set — start right away instead of showing the button again.
     val nearbyRequested by search.nearbyRequested.collectAsState()
     LaunchedEffect(nearbyRequested) {
         if (!nearbyRequested) return@LaunchedEffect
@@ -179,25 +175,6 @@ internal fun NearbySection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The block's title and radius as one heading, "In der Nähe, bis
-            // 1 km zu Fuß" — heading navigation lands here like on the
-            // screen headline.
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.semantics(mergeDescendants = true) { heading() },
-            ) {
-                Text(
-                    stringResource(R.string.nearby_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    stringResource(R.string.nearby_radius, radiusLabel),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             // The shown statuses are the snapshot's and the refresh is still
             // out — without this a stale row would look final.
             if (isRefreshingStatus) {
@@ -365,8 +342,8 @@ private fun stationStatusText(station: NearbyStations.Station): String = when {
 
 internal enum class NearbyState { Idle, Locating, Denied, Located }
 
-// The block's located rows. Held by the screen (ContentScreen), not the
-// block: the block leaves the composition while a station is open, and the way
+// The nearby screen's located rows. Held by ContentScreen, not the section:
+// the section leaves the composition while a station is open, and the way
 // back has to find the same rows instead of locating again.
 @Stable
 internal class NearbyListState {
@@ -377,7 +354,7 @@ internal class NearbyListState {
     // "not loaded yet", not "nothing within reach".
     var hasLoaded by mutableStateOf(false)
 
-    // The search was left: the next visit locates anew, as positions age.
+    // The nearby screen was left: the next visit locates anew, as positions age.
     fun reset() {
         state = NearbyState.Idle
         stations = emptyList()
@@ -387,7 +364,7 @@ internal class NearbyListState {
 
 // "350 m" / "1,2 km" / "1 km", locale-formatted; whole kilometres drop the
 // decimal so the radius reads as "1 km", not "1,0 km".
-private fun distanceLabel(meters: Double): String =
+internal fun distanceLabel(meters: Double): String =
     when {
         meters < 1000 -> "${meters.toInt()} m"
         meters % 1000 == 0.0 -> "${(meters / 1000).toInt()} km"

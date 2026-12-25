@@ -125,12 +125,18 @@ comments in the catalog before bumping anything.
     onboarding, alerts), `FavoritesRefresher` (the single refresh path for app,
     widgets and alert worker; the stored favorites double as status cache).
   - `ui/`: one screen, no navigation library. `ContentScreen` switches between
-    favorites, recents (with `NearbySection`) and search results based on
-    search focus and query; the detail screen (`ElevatorDetailScreen`) is a
+    favorites, the nearby screen (`NearbySection`; a mode of its own, opened
+    by the nearby button and the launcher shortcut, titled "In deiner Nähe"
+    with the radius below, FR19a), the recent searches (`RecentsContent`:
+    collapsed by default and again whenever the mode changes, their bulk
+    delete inside the section, FR17a) and search results, based on
+    `nearbyShown`, search focus and query; the detail screen (`ElevatorDetailScreen`) is a
     state-based overlay, and so is `StationScreen`, which a nearby row opens
     (all elevators of the station; a station's only elevator opens its detail
     right away). Back from it lands on the nearby list with the same rows
-    (`NearbyListState`, held by `ContentScreen`) and without the keyboard. ViewModels: `MonitorViewModel` (favorites, refresh,
+    (`NearbyListState`, held by `ContentScreen`) and without the keyboard. A
+    station with several networks is titled by its name alone
+    (`StationGroup.titleNetworks`, FR2). ViewModels: `MonitorViewModel` (favorites, refresh,
     order, alerts, onboarding) and `SearchViewModel` (two-phase search: instant
     from cached catalog or bundled seed, then live statuses). Map and Street
     View snippets use maps-compose in lite/display-only mode and hand off to
