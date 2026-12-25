@@ -302,6 +302,18 @@ class SearchGroupingTest {
         assertContentEquals(listOf("s1"), pankow.sections[1].elevators.map { it.id })
     }
 
+    // FR2: a station with several networks is titled by its name alone; a
+    // station with one network keeps that network's logo in the title.
+    @Test
+    fun titleCarriesLogosOnlyForASingleNetwork() {
+        val regions = SearchGrouping.group(pankowMixed)
+        val pankow = assertNotNull(regions.firstOrNull()?.stations?.firstOrNull())
+        assertTrue(pankow.titleNetworks.isEmpty())
+        val bernau = assertNotNull(regions.lastOrNull()?.stations?.firstOrNull())
+        assertEquals(1, bernau.sections.size)
+        assertContentEquals(bernau.networks, bernau.titleNetworks)
+    }
+
     @Test
     fun missingRegionFallsBackToNameHeuristic() {
         val regions = SearchGrouping.group(

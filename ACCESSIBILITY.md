@@ -34,7 +34,7 @@ What the code already does:
   about sheet sections are headings. Decorative icons have
   `contentDescription = null`; icon buttons (about, refresh, theme, alerts,
   sort, nearby, more options, favorite star, move arrows, clear/close search,
-  back) have labels and keep their
+  "Favoriten anzeigen" on the nearby screen, back) have labels and keep their
   Button role. The search field has a persistent label, the alerts row is one
   switch with its title and hint as the name, the sort menu exposes the active
   order as selected, and the about sheet link rows say that they open the
@@ -47,8 +47,11 @@ What the code already does:
   the same order as VoiceOver on iOS. The station screen opened from a nearby
   row has a pane title and a heading too, its network subheaders are headings,
   and its rows are the search results' (`ui/StationScreen.kt`); back returns to
-  the nearby list. The nearby block's title
-  is a heading (`ui/ElevatorDetailScreen.kt`, `ui/NearbySection.kt`).
+  the nearby list. The nearby screen's headline, "In deiner Nähe" with its
+  radius, is one heading. "Letzte Suchen" on the search screen is a heading
+  and the toggle in one: it speaks its state ("eingeklappt"/"ausgeklappt")
+  and names its action (`ui/ElevatorDetailScreen.kt`, `ui/ContentScreen.kt`,
+  `ui/RecentsContent.kt`).
 - **No drag-only interaction.** Favorites can be reordered by long-press
   drag; "Reihenfolge ändern" in the sort menu shows up/down arrow buttons in
   every row (single tap, reachable by keyboard; "Fertig" ends it, the star is
@@ -120,11 +123,10 @@ What the code already does:
   and the three actions of the vendor-autostart hint;
   the about sheet link rows are at least 48 dp tall; the sheets' drag handle
   (a button for TalkBack and Switch Access) is widened from Material's 32 dp
-  to 48 dp (`ui/SheetDragHandle.kt`). The pinned action above
-  the search field (clear recents), the nearby opt-in button and the recent-search chips
-  (including their remove button) are at least 44 dp tall on purpose (2.5.5,
-  `ui/ContentScreen.kt` `PinnedAction`, `ui/NearbySection.kt`,
-  `ui/RecentsContent.kt`).
+  to 48 dp (`ui/SheetDragHandle.kt`). The "Letzte Suchen" header is 48 dp tall;
+  "Letzte Suchen löschen" below the chips, the nearby opt-in button and the
+  recent-search chips (including their remove button) are at least 44 dp tall
+  on purpose (2.5.5, `ui/NearbySection.kt`, `ui/RecentsContent.kt`).
 - **Contrast.** The "Creme-Lila" palette lives in `core/.../Palette.kt` as hex
   values; `PaletteTest` checks it on every CI run: the tint (buttons, links,
   star), the network badges, the status, secondary, error and primary text at

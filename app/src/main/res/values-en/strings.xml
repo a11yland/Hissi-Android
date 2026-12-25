@@ -12,6 +12,10 @@
     <string name="no_favorites_title">No Favorites</string>
     <string name="no_favorites_hint">Tap the search field below to find and add elevators.</string>
     <string name="recents_clear">Clear recent searches</string>
+    <string name="recents_collapsed">Collapsed</string>
+    <string name="recents_expanded">Expanded</string>
+    <string name="recents_expand">Expand</string>
+    <string name="recents_collapse">Collapse</string>
     <string name="no_recents_hint">Your recent searches will appear here.</string>
     <string name="recent_remove">Remove “%1$s”</string>
 
@@ -138,9 +142,10 @@
     <string name="street_view_label">Street-level view of %1$s</string>
     <string name="open_street_view">Open Street View</string>
 
-    <string name="nearby_title">Nearby</string>
+    <string name="title_nearby">Near you</string>
+    <string name="nearby_within">Within %1$s</string>
+    <string name="show_favorites">Show favorites</string>
     <string name="nearby_show">Show nearby stations</string>
-    <string name="nearby_radius">up to %1$s on foot</string>
     <string name="nearby_none_found">No station with an elevator found nearby.</string>
     <string name="nearby_broken_ratio">%1$d of %2$d out of service</string>
     <string name="nearby_unknown_ratio">%1$d of %2$d unknown</string>

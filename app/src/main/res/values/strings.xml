@@ -14,6 +14,10 @@
     <string name="no_favorites_title">Keine Favoriten</string>
     <string name="no_favorites_hint">Tippe unten ins Suchfeld, um Aufzüge zu finden und hinzuzufügen.</string>
     <string name="recents_clear">Letzte Suchen löschen</string>
+    <string name="recents_collapsed">Eingeklappt</string>
+    <string name="recents_expanded">Ausgeklappt</string>
+    <string name="recents_expand">Ausklappen</string>
+    <string name="recents_collapse">Einklappen</string>
     <string name="no_recents_hint">Deine letzten Suchen erscheinen hier.</string>
     <string name="recent_remove">„%1$s“ entfernen</string>
 
@@ -144,9 +148,10 @@
     <string name="street_view_label">Straßenansicht %1$s</string>
     <string name="open_street_view">Street View öffnen</string>
 
-    <string name="nearby_title">In der Nähe</string>
+    <string name="title_nearby">In deiner Nähe</string>
+    <string name="nearby_within">Im Umkreis von %1$s</string>
+    <string name="show_favorites">Favoriten anzeigen</string>
     <string name="nearby_show">Stationen in der Nähe anzeigen</string>
-    <string name="nearby_radius">bis %1$s zu Fuß</string>
     <string name="nearby_none_found">Keine Station mit Aufzug in der Nähe gefunden.</string>
     <string name="nearby_broken_ratio">%1$d von %2$d außer Betrieb</string>
     <string name="nearby_unknown_ratio">%1$d von %2$d unbekannt</string>

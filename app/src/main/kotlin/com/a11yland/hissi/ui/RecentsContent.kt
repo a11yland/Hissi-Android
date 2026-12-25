@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -14,10 +16,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,21 +31,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.a11yland.hissi.R
-import com.a11yland.hissi.core.NearbyStations
 
-// Recent searches as tappable chips while the search field is focused and
-// empty — the Android counterpart of RecentSearchChips: 44 dp tall like the
-// nearby button, so the screen's targets are one size. The bulk delete is
-// the "Letzte Suchen löschen" button ContentScreen pins above the search
-// field.
+// The search before a query is typed (FR17a): the recent searches and
+// nothing else, collapsed by default — ContentScreen holds the state and
+// collapses it again whenever the search opens or a search runs. The header
+// is the toggle; the chips (44 dp tall, the Android counterpart of
+// RecentSearchChips) and the bulk delete "Letzte Suchen löschen" belong to
+// the section, so both are hidden while it is collapsed.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RecentsContent(
     search: SearchViewModel,
-    nearby: NearbyListState,
-    onOpenStation: (NearbyStations.Station) -> Unit,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     onPick: (String) -> Unit,
 ) {
     val recents by search.recents.collectAsState()
@@ -48,11 +58,39 @@ internal fun RecentsContent(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        NearbySection(search = search, nearby = nearby, onSelect = onOpenStation)
+        // One element: a heading that is also the toggle, with its state
+        // spoken ("Letzte Suchen, eingeklappt") and the action named.
+        val state = stringResource(if (expanded) R.string.recents_expanded else R.string.recents_collapsed)
+        val action = stringResource(if (expanded) R.string.recents_collapse else R.string.recents_expand)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                // 48 dp tall — the platform's touch target.
+                .heightIn(min = 48.dp)
+                .clickable(onClickLabel = action, role = Role.Button, onClick = onToggle)
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    stateDescription = state
+                },
+        ) {
+            Text(
+                stringResource(R.string.title_recents),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
+        if (!expanded) return@Column
         if (recents.isEmpty()) {
             NoticeCard(text = stringResource(R.string.no_recents_hint), icon = Icons.Filled.History)
         } else {
@@ -90,6 +128,12 @@ internal fun RecentsContent(
                         },
                     )
                 }
+            }
+            // 44 dp tall — WCAG 2.5.5 (AAA) target size; the default
+            // outlined button is 40 dp.
+            OutlinedButton(onClick = search::clearRecents, modifier = Modifier.heightIn(min = 44.dp)) {
+                Icon(Icons.Filled.Delete, contentDescription = null)
+                Text(stringResource(R.string.recents_clear), modifier = Modifier.padding(start = 8.dp))
             }
         }
     }

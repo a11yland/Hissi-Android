@@ -41,7 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -90,6 +89,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import android.view.accessibility.AccessibilityManager
 import com.a11yland.hissi.R
+import com.a11yland.hissi.core.NearbyStations
 import com.a11yland.hissi.alerts.alertBody
 import com.a11yland.hissi.alerts.alertTitle
 import com.a11yland.hissi.core.FavoritesOrder
@@ -104,11 +104,9 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.focusable
@@ -132,6 +130,7 @@ import kotlinx.coroutines.CoroutineScope
 
 // The single screen, mirroring the iOS ContentView: a persistent bottom
 // search field, above which the area shows the favorites by default, the
+// nearby stations after the nearby button (a screen of its own, FR19a), the
 // recent searches while the field is focused and empty, or the grouped
 // search results while a query is present.
 @OptIn(ExperimentalMaterial3Api::class)
@@ -140,7 +139,7 @@ fun ContentScreen(
     isDark: Boolean,
     onToggleAppearance: () -> Unit,
     // Incremented by the activity for every launch intent that asks for the
-    // nearby block (the nearby launcher shortcut); 0 means none.
+    // nearby screen (the nearby launcher shortcut); 0 means none.
     nearbyRequests: Int = 0,
     monitor: MonitorViewModel = viewModel(factory = MonitorViewModel.Factory),
     search: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
@@ -150,29 +149,39 @@ fun ContentScreen(
     var query by rememberSaveable { mutableStateOf("") }
     val searchInteraction = remember { MutableInteractionSource() }
     val searchFocus = remember { FocusRequester() }
-    // The favorites screen's way to the nearby suggestions, like the iOS
-    // showNearby(): present the search (focus = recents mode, which holds the
-    // nearby section) and have the section locate without a second tap.
-    val showNearby: () -> Unit = {
-        search.requestNearby()
-        searchFocus.requestFocus()
-    }
     val searchFocused by searchInteraction.collectIsFocusedAsState()
-    // Leaving the search: drop the focus and the keyboard, which takes the
-    // screen back to the favorites (the mode derives from focus and query).
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    // A station opened from the nearby block takes the screen's place, and the
-    // field loses its focus with it. This keeps the search open meanwhile, so
-    // back finds the nearby list — without raising the keyboard over it.
-    var searchHeld by rememberSaveable { mutableStateOf(false) }
+    // The nearby screen (FR19a): a mode of its own, not a part of the search.
+    // Saveable, and independent of the field's focus: a station opened from
+    // it takes the screen's place, and back finds the nearby list again —
+    // with no keyboard over it.
+    var nearbyShown by rememberSaveable { mutableStateOf(false) }
+    // Back to the favorites, from the search and from the nearby screen:
+    // drop the focus and the keyboard (the mode derives from them and the
+    // query).
     val leaveSearch: () -> Unit = {
         query = ""
-        searchHeld = false
+        nearbyShown = false
         focusManager.clearFocus()
         keyboard?.hide()
     }
-    BackHandler(enabled = searchFocused || searchHeld || query.isNotEmpty()) { leaveSearch() }
+    // The favorites screen's way to the nearby stations, like the iOS
+    // showNearby(): leave the search, open the nearby screen and have its
+    // section locate without a second tap.
+    val showNearby: () -> Unit = {
+        leaveSearch()
+        search.requestNearby()
+        nearbyShown = true
+    }
+    // Opening the search leaves the nearby screen.
+    LaunchedEffect(searchFocused) {
+        if (searchFocused) nearbyShown = false
+    }
+    BackHandler(enabled = searchFocused || nearbyShown || query.isNotEmpty()) { leaveSearch() }
+    // The recent searches start collapsed and collapse again whenever the
+    // mode changes: the search opens, a search runs. Not saved (FR17a).
+    var recentsExpanded by remember { mutableStateOf(false) }
     val favorites by monitor.favorites.collectAsState()
     val isRefreshing by monitor.isLoading.collectAsState()
     val pendingOnboarding by monitor.pendingOnboarding.collectAsState()
@@ -220,16 +229,17 @@ fun ContentScreen(
         selected = null
         focusReturnPending = openedFavoriteId != null
     }
-    // The station opened from the nearby block, below the detail: an elevator
+    // The station opened from the nearby screen, below the detail: an elevator
     // opened from it leads back to it.
     val station by search.station.collectAsState()
     val stationListState = remember(station?.row?.id) { LazyListState() }
     val nearbyList = remember { NearbyListState() }
     LaunchedEffect(nearbyRequests) {
         if (nearbyRequests == 0) return@LaunchedEffect
-        if (station != null) {
+        // The list is on screen afterwards (FR23): an open elevator gives way.
+        selected = null
+        if (station != null && nearbyShown) {
             // The nearby list is right behind the station.
-            selected = null
             search.closeStation()
         } else {
             showNearby()
@@ -238,11 +248,13 @@ fun ContentScreen(
 
     val mode = when {
         query.isNotBlank() -> Mode.Results
-        searchFocused || searchHeld -> Mode.Recents
+        nearbyShown -> Mode.Nearby
+        searchFocused -> Mode.Recents
         else -> Mode.Favorites
     }
     LaunchedEffect(mode) {
-        if (mode != Mode.Recents) nearbyList.reset()
+        if (mode != Mode.Nearby) nearbyList.reset()
+        recentsExpanded = false
     }
 
     // Refresh on (re)entering the foreground, then every 30 minutes while it
@@ -383,8 +395,6 @@ fun ContentScreen(
                     onDismiss = { showsAlerts = false },
                 )
             }
-            val recents by search.recents.collectAsState()
-
             Scaffold(
                 // Keeps the bottom search field above the keyboard instead of the
                 // system panning the whole window (which would push the app bar off).
@@ -429,16 +439,6 @@ fun ContentScreen(
                     Surface(tonalElevation = 3.dp) {
                         Column {
                             SnackbarHost(snackbarHost) { data -> UndoSnackbar(data) }
-                            // The recents' bulk delete, pinned right above the search
-                            // field so a long list never hides it. (The favorites'
-                            // nearby entry is in the app bar, FR19a.)
-                            if (mode == Mode.Recents && recents.isNotEmpty()) {
-                                PinnedAction(
-                                    text = stringResource(R.string.recents_clear),
-                                    icon = Icons.Filled.Delete,
-                                    onClick = search::clearRecents,
-                                )
-                            }
                             OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
@@ -488,6 +488,7 @@ fun ContentScreen(
                     Headline(
                         mode = mode,
                         lastChecked = favorites.mapNotNull { it.lastChecked }.maxOrNull(),
+                        onClose = leaveSearch,
                     )
                     if (mode == Mode.Favorites) {
                         failureNotice?.let { RefreshFailureCard(it) }
@@ -509,14 +510,26 @@ fun ContentScreen(
                                 selected = it
                             },
                         )
+                        // The nearby stations only (FR19a).
+                        Mode.Nearby -> Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                        ) {
+                            NearbySection(
+                                search = search,
+                                nearby = nearbyList,
+                                onSelect = { row ->
+                                    openedFavoriteId = null
+                                    selected = search.openStation(row)
+                                },
+                            )
+                        }
                         Mode.Recents -> RecentsContent(
                             search = search,
-                            nearby = nearbyList,
-                            onOpenStation = { row ->
-                                searchHeld = true
-                                openedFavoriteId = null
-                                selected = search.openStation(row)
-                            },
+                            expanded = recentsExpanded,
+                            onToggle = { recentsExpanded = !recentsExpanded },
                             onPick = { term ->
                                 query = term
                                 search.addRecent(term)
@@ -542,28 +555,43 @@ fun ContentScreen(
 // The mode's headline below the app bar, not in it: large and left-aligned,
 // outside the scrolling content so it stays while the list moves. The
 // favorites carry the poll time at its right — one shared poll covers all of
-// them, so "checked" is global (the rows show the source's data age).
+// them, so "checked" is global (the rows show the source's data age). The
+// nearby screen names its radius right below the title (FR19a), so an empty
+// list reads as "nothing within reach" rather than as a failure — title and
+// radius are one heading —, and carries the way back to the favorites, like
+// the iOS close button.
 @Composable
-private fun Headline(mode: Mode, lastChecked: java.time.Instant?) {
+private fun Headline(mode: Mode, lastChecked: java.time.Instant?, onClose: () -> Unit) {
     Row(
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = if (mode == Mode.Nearby) Alignment.Top else Alignment.Bottom,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(top = 4.dp, bottom = 8.dp),
     ) {
-        Text(
-            stringResource(
-                when (mode) {
-                    Mode.Favorites -> R.string.title_favorites
-                    Mode.Recents -> R.string.title_recents
-                    Mode.Results -> R.string.title_search
-                },
-            ),
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
+        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+            Text(
+                stringResource(
+                    when (mode) {
+                        Mode.Favorites -> R.string.title_favorites
+                        Mode.Nearby -> R.string.title_nearby
+                        Mode.Recents, Mode.Results -> R.string.title_search
+                    },
+                ),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            if (mode == Mode.Nearby) {
+                Text(
+                    stringResource(
+                        R.string.nearby_within,
+                        distanceLabel(NearbyStations.WALKING_RADIUS_METERS),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (mode == Mode.Favorites && lastChecked != null) {
             Text(
                 stringResource(R.string.checked_at, relativeTimeText(lastChecked)),
@@ -572,28 +600,18 @@ private fun Headline(mode: Mode, lastChecked: java.time.Instant?) {
                 modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
             )
         }
-    }
-}
-
-// The action pinned above the search field: centered, 44 dp tall — WCAG
-// 2.5.5 (AAA) target size; the default outlined button is 40 dp.
-@Composable
-private fun PinnedAction(text: String, icon: ImageVector, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(top = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        OutlinedButton(onClick = onClick, modifier = Modifier.heightIn(min = 44.dp)) {
-            Icon(icon, contentDescription = null)
-            Text(text, modifier = Modifier.padding(start = 8.dp))
+        if (mode == Mode.Nearby) {
+            // 48 dp target; the search's own way back is in its field.
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.show_favorites))
+            }
         }
     }
 }
 
-private enum class Mode { Favorites, Recents, Results }
+// `Recents` is the search before a query is typed; `Nearby` a screen of its
+// own, never part of the search.
+private enum class Mode { Favorites, Nearby, Recents, Results }
 
 private val monitoredElevatorSaver = Saver<MonitoredElevator?, String>(
     save = { value -> value?.let { Json.encodeToString(it) } ?: "" },
@@ -986,7 +1004,7 @@ private fun ListActions(
             Icon(alertsIcon, contentDescription = stringResource(R.string.alerts_title))
         }
     }
-    // Opens the search with the nearby block and starts the location fix.
+    // Opens the nearby screen and starts the location fix.
     // Icon only: its name is the former button text, so Voice Access users
     // can say "Stationen in der Nähe anzeigen".
     if (showsNearby) {

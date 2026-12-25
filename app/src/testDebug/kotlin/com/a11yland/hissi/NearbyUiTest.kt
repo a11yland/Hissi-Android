@@ -20,7 +20,8 @@ import org.junit.Before
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
-// "In der Nähe" at Alexanderplatz: a row opens the station, not the search.
+// The nearby screen at Alexanderplatz: a screen of its own (FR19a), whose
+// rows open the station, not the search.
 class NearbyUiTest : HissiUiTest() {
     @Before
     fun standOnAlexanderplatz() {
@@ -77,15 +78,35 @@ class NearbyUiTest : HissiUiTest() {
     }
 
     @Test
-    fun closingTheSearchAfterAStationLeadsToTheFavorites() = launch(favorites = true) {
+    fun closingTheNearbyScreenAfterAStationLeadsToTheFavorites() = launch(favorites = true) {
         openNearby()
         nearbyRow(ALEXANDERPLATZ).performClick()
         waitFor(hasPaneTitle(ALEXANDERPLATZ), useUnmergedTree = true)
         back().performClick()
         waitFor(isNearbyRow(ALEXANDERPLATZ))
 
-        compose.onNode(hasContentDescription(string(R.string.close_search)) and hasRole(Role.Button)).performClick()
+        compose.onNode(hasContentDescription(string(R.string.show_favorites)) and hasRole(Role.Button)).performClick()
         waitFor(hasText(string(R.string.title_favorites)) and isHeading())
+    }
+
+    // Titled "In deiner Nähe" with the radius below, as one heading; no
+    // recent searches, and the search field stays out of focus.
+    @Test
+    fun nearbyIsAScreenOfItsOwn() = launch(favorites = true) {
+        openNearby()
+        compose.onNode(
+            isHeading() and hasText(string(R.string.title_nearby)) and
+                hasText(string(R.string.nearby_within, "1 km")),
+        ).assertExists()
+        compose.onNode(hasText(string(R.string.title_recents))).assertDoesNotExist()
+        compose.onNode(hasText(string(R.string.title_favorites))).assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
+        checkScreen()
+
+        // Opening the search leaves it.
+        compose.onNode(hasSetTextAction()).performClick()
+        waitFor(hasText(string(R.string.title_search)) and isHeading())
+        assertTrue(compose.onAllNodes(isNearbyRow(ALEXANDERPLATZ)).fetchSemanticsNodes().isEmpty())
     }
 
     private fun openNearby() {

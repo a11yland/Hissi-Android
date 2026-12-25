@@ -6,9 +6,11 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,10 +39,14 @@ class SearchUiTest : HissiUiTest() {
         compose.onNode(hasContentDescription(string(R.string.clear_search)) and hasRole(Role.Button))
             .assertHasClickAction()
 
-        // The header spells the networks out instead of the badge letters.
-        val header = compose.onAllNodes(isHeading() and hasContentDescription("Alexanderplatz", substring = true))[0]
-        val label = header.label()
-        assertTrue("header \"$label\" names no network", "-Bahn" in label || "Regional" in label)
+        // A heading spells the network out instead of the badge letter: the
+        // station's title, or — where the station has several networks and is
+        // titled by its name alone (FR2) — each network's subheader.
+        val named = compose.onAllNodes(
+            isHeading() and
+                (hasContentDescription("-Bahn", substring = true) or hasContentDescription("Regional", substring = true)),
+        )
+        assertTrue("no heading names a network", named.fetchSemanticsNodes().isNotEmpty())
 
         // Each result row carries exactly one star, a named button of its own
         // (not merged into the row's label).
@@ -51,6 +57,45 @@ class SearchUiTest : HissiUiTest() {
         assertTrue("no result rows", rowCount > 0)
         for (index in 0 until rowCount) {
             rows[index].onChildren().filter(star).assertCountEquals(1)
+        }
+    }
+
+    // FR17a: before a query is typed the search shows the recent searches
+    // only, collapsed, with their bulk delete hidden; a search collapses them
+    // again.
+    @Test
+    fun recentSearchesAreCollapsedUntilOpened() = launch(favorites = true) {
+        waitForFavorites()
+        val field = compose.onNode(hasSetTextAction() and hasText(string(R.string.search_prompt)))
+        field.performClick()
+        field.performTextInput("Alexanderplatz")
+        field.performImeAction()
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(isElevatorRow()).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        val recents = isHeading() and hasText(string(R.string.title_recents))
+        val clear = hasText(string(R.string.recents_clear)) and hasRole(Role.Button)
+        val chip = hasText("Alexanderplatz") and !hasSetTextAction() and hasRole(Role.Button)
+        repeat(2) {
+            compose.onNode(hasContentDescription(string(R.string.clear_search)) and hasRole(Role.Button)).performClick()
+            field.performClick()
+            waitFor(recents and hasStateDescription(string(R.string.recents_collapsed)))
+            compose.onNode(hasText(string(R.string.title_search)) and isHeading()).assertExists()
+            compose.onNode(clear).assertDoesNotExist()
+            compose.onNode(chip).assertDoesNotExist()
+            checkScreen()
+
+            compose.onNode(recents).performClick()
+            waitFor(recents and hasStateDescription(string(R.string.recents_expanded)))
+            compose.onNode(clear).assertHasClickAction()
+            checkScreen()
+
+            // Running a search and coming back collapses them again.
+            compose.onNode(chip).performClick()
+            compose.waitUntil(TIMEOUT) {
+                compose.onAllNodes(isElevatorRow()).fetchSemanticsNodes().isNotEmpty()
+            }
         }
     }
 }

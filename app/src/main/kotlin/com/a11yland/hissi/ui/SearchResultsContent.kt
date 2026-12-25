@@ -39,8 +39,9 @@ import com.a11yland.hissi.core.TransitNetwork
 
 // Grouped search results: Berlin/Brandenburg headers (only when both are
 // present), stations, network subheaders inside stations that span several
-// networks (S+U), and an inline favorite toggle per elevator — the Android
-// counterpart of the iOS SearchResultsList.
+// networks (S+U) — those are titled by their name alone, the logos sit on the
+// subheaders (FR2) —, and an inline favorite toggle per elevator — the
+// Android counterpart of the iOS SearchResultsList.
 @Composable
 fun SearchResultsContent(
     search: SearchViewModel,
@@ -101,7 +102,7 @@ fun SearchResultsContent(
                     item(key = "station-${regionGroup.id}-${group.id}") {
                         StationHeader(
                             name = group.station.name,
-                            networks = group.networks,
+                            networks = group.titleNetworks,
                             query = query,
                         )
                     }
