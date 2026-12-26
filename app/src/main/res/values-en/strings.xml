@@ -51,6 +51,8 @@
     <string name="order_manual">Custom order</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
+    <string name="move_up_named">Move %1$s up</string>
+    <string name="move_down_named">Move %1$s down</string>
     <string name="moved_announcement">%1$s now at position %2$d of %3$d</string>
     <string name="reorder_start">Change order</string>
     <string name="reorder_hint">Move with the arrows.</string>
