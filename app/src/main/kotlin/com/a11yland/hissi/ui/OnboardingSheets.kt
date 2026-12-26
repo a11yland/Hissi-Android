@@ -84,12 +84,13 @@ private fun WelcomeContent() {
 }
 
 // Curated per release; versions listed here must appear in
-// WelcomeGate.curatedVersions, or the sheet never shows. 1.0 has none — the
+// WelcomeGate.curatedVersions, or the sheet never shows (WhatsNewContentTest
+// holds the two together; internal for it). 1.0 has none — the
 // welcome says what the app does. Four rows at most: this is a sheet in the
 // way of the favorites, not release notes. 1.3 carries the iOS 1.1 notes
 // (the same changes arrived here) plus the accessibility work.
 @Composable
-private fun WhatsNewContent(version: String) {
+internal fun WhatsNewContent(version: String) {
     Text(
         stringResource(R.string.whats_new_title),
         style = MaterialTheme.typography.headlineMedium,

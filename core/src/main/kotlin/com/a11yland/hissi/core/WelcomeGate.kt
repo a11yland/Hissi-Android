@@ -11,7 +11,10 @@ object WelcomeGate {
     }
 
     // Releases with curated notes; the note content lives with the UI — add
-    // the version here and its content in `WhatsNewContent` together.
+    // the version here and its content in `WhatsNewContent` together. The
+    // entry is compared with `versionName` as a string: up to 1.6 the names
+    // had two parts, from 1.7.0 on three, like on iOS. The release workflow
+    // refuses a version that only differs from an entry by a trailing ".0".
     val curatedVersions: Set<String> = setOf("1.3", "1.4", "1.5", "1.6", "1.7.0")
 
     fun sheet(
