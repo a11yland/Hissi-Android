@@ -127,7 +127,7 @@ private fun WhatsNewContent(version: String) {
                 FeatureRow(Icons.Filled.Notifications, R.string.whats_new_1_6_alerts_title, R.string.whats_new_1_6_alerts_detail)
                 FeatureRow(Icons.Filled.LocationOff, R.string.whats_new_1_6_nearby_title, R.string.whats_new_1_6_nearby_detail)
             }
-            "1.7" -> {
+            "1.7.0" -> {
                 // The accessibility release: the new way around the app
                 // first, the route for reporting what is still in the way last.
                 FeatureRow(Icons.Filled.Search, R.string.whats_new_1_7_screens_title, R.string.whats_new_1_7_screens_detail)
