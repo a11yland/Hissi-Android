@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -65,7 +66,8 @@ class SearchUiTest : HissiUiTest() {
         // From the results it leads to the favorites and drops the query.
         compose.onNode(logo).assertDoesNotExist()
         compose.onNode(backToFavorites).performClick()
-        waitFor(hasText(string(R.string.title_favorites)) and isHeading())
+        // The arrow is gone; the favorites' headline has the focus (2.4.3).
+        waitFor(hasText(string(R.string.title_favorites)) and isHeading() and isFocused())
         compose.onNode(logo).assertHasClickAction()
         compose.onNode(hasSetTextAction() and hasText("Alexanderplatz")).assertDoesNotExist()
     }

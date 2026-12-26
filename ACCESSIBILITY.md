@@ -52,7 +52,9 @@ What the code already does:
   radius, is one heading. "Letzte Suchen" on the search screen is a heading
   and the toggle in one: it speaks its state ("eingeklappt"/"ausgeklappt")
   and names its action (`ui/ElevatorDetailScreen.kt`, `ui/ContentScreen.kt`,
-  `ui/RecentsContent.kt`).
+  `ui/RecentsContent.kt`). After the back arrow, system back or the nearby
+  button switched the screen, the new screen's headline gets the focus: the
+  tapped control is gone by then (`headlineFocus`, 2.4.3).
 - **No drag-only interaction.** Favorites can be reordered by long-press
   drag; "Reihenfolge ändern" in the sort menu shows up/down arrow buttons in
   every row (single tap, reachable by keyboard; "Fertig" ends it, the star is
@@ -218,7 +220,15 @@ Unverified items are marked as such; please report what you find.
 
 - The icon-only nearby button has no visible text and no tooltip; Voice
   Access users need its name or the number overlay. 2.5.3 is met (the name
-  is the label), discoverability is not verified.
+  is the label), discoverability is not verified. The same holds for the
+  back arrow on the nearby and search screens, named "Favoriten anzeigen",
+  not "Zurück"; system back does the same.
+- The focus on the headline after a screen switch (favorites, nearby) is
+  moved programmatically; whether TalkBack follows it in touch mode is
+  unverified on a device. 2.4.3.
+- "Über Hissi", and with it "Barriere melden", is reachable from the
+  favorites only (FR24): from the search or the nearby screen it is one step
+  further away. 3.2.6 is met (one place, always the same).
 - Focus after removing a favorite, after "Rückgängig" and after an arrow
   in "Reihenfolge ändern" is moved programmatically; whether TalkBack
   follows it in touch mode, and in which order it speaks the announcement,

@@ -161,11 +161,19 @@ fun ContentScreen(
     // Back to the favorites, from the search and from the nearby screen:
     // drop the focus and the keyboard (the mode derives from them and the
     // query).
+    // The control that switched the screen is gone afterwards (the back
+    // arrow gives way to the logo, the nearby button leaves the bar), and the
+    // focus with it. The new screen's headline takes it, like on iOS, so
+    // TalkBack and keyboard users start at its top and hear where they are
+    // (2.4.3).
+    val headlineFocus = remember { FocusRequester() }
+    var headlineFocusPending by remember { mutableStateOf(false) }
     val leaveSearch: () -> Unit = {
         query = ""
         nearbyShown = false
         focusManager.clearFocus()
         keyboard?.hide()
+        headlineFocusPending = true
     }
     // The favorites screen's way to the nearby stations, like the iOS
     // showNearby(): leave the search, open the nearby screen and have its
@@ -256,6 +264,15 @@ fun ContentScreen(
     LaunchedEffect(mode) {
         if (mode != Mode.Nearby) nearbyList.reset()
         recentsExpanded = false
+    }
+    // Once the favorites or the nearby screen is up: the search field gives
+    // its focus up a frame after leaveSearch.
+    LaunchedEffect(mode, headlineFocusPending, selected, station) {
+        if (!headlineFocusPending || selected != null || station != null) return@LaunchedEffect
+        if (mode == Mode.Favorites || mode == Mode.Nearby) {
+            runCatching { headlineFocus.requestFocus() }
+            headlineFocusPending = false
+        }
     }
 
     // Refresh on (re)entering the foreground, then every 30 minutes while it
@@ -494,6 +511,7 @@ fun ContentScreen(
                     Headline(
                         mode = mode,
                         lastChecked = favorites.mapNotNull { it.lastChecked }.maxOrNull(),
+                        focus = headlineFocus,
                     )
                     if (mode == Mode.Favorites) {
                         failureNotice?.let { RefreshFailureCard(it) }
@@ -565,7 +583,7 @@ fun ContentScreen(
 // list reads as "nothing within reach" rather than as a failure — title and
 // radius are one heading.
 @Composable
-private fun Headline(mode: Mode, lastChecked: java.time.Instant?) {
+private fun Headline(mode: Mode, lastChecked: java.time.Instant?, focus: FocusRequester) {
     Row(
         verticalAlignment = Alignment.Bottom,
         modifier = Modifier
@@ -573,7 +591,15 @@ private fun Headline(mode: Mode, lastChecked: java.time.Instant?) {
             .padding(horizontal = 16.dp)
             .padding(top = 4.dp, bottom = 8.dp),
     ) {
-        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+        // Focusable only to receive the focus after a screen switch (see
+        // headlineFocus in ContentScreen).
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(focus)
+                .focusable()
+                .semantics(mergeDescendants = true) { heading() },
+        ) {
             Text(
                 stringResource(
                     when (mode) {
