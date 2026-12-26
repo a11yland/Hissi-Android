@@ -54,6 +54,17 @@ jobs:
             echo "::error::version must look like 1.1 or 1.1.0 (got '$VERSION')."
             exit 1
           fi
+          # "Was ist neu" shows for the exact versionName only: 1.7 against a
+          # curated 1.7.0 (or the other way round) would silently show nothing.
+          curated=$(sed -nE 's/.*curatedVersions: Set<String> = setOf\((.*)\)$/\1/p' \
+            core/src/main/kotlin/com/a11yland/hissi/core/WelcomeGate.kt | tr -d '" ' | tr ',' '\n')
+          short() { echo "$1" | sed -E 's/(\.0)+$//'; }
+          for entry in $curated; do
+            if [ "$entry" != "$VERSION" ] && [ "$(short "$entry")" = "$(short "$VERSION")" ]; then
+              echo "::error::WelcomeGate.curatedVersions has '$entry', not '$VERSION': the \"Was ist neu\" sheet would not show. Use '$entry'."
+              exit 1
+            fi
+          done
           # A build-only run may come from any branch and reuse a version.
           if [ "$PUBLISH" != "true" ]; then
             echo "Build only (publish off): no commit, no tag, no release."

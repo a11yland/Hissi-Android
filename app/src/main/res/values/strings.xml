@@ -230,4 +230,12 @@
     <string name="whats_new_1_6_alerts_detail">Manche Geräte beenden Apps im Hintergrund. Hissi weist bei den Alarmen darauf hin und verlinkt eine Anleitung.</string>
     <string name="whats_new_1_6_nearby_title">Widget „In der Nähe“ entfällt</string>
     <string name="whats_new_1_6_nearby_detail">Android gibt Widgets im Hintergrund keinen Standort. Stationen in der Nähe findest du weiter in der App. Schneller geht es so: lange auf das App-Symbol drücken und „In der Nähe“ wählen.</string>
+    <string name="whats_new_1_7_screens_title">Suche und Nähe mit eigener Ansicht</string>
+    <string name="whats_new_1_7_screens_detail">Die Suche und „In deiner Nähe“ haben jetzt je eine eigene Ansicht. Der Pfeil oben links bringt dich zurück zu deinen Favoriten.</string>
+    <string name="whats_new_1_7_reorder_title">Reihenfolge ohne Ziehen</string>
+    <string name="whats_new_1_7_reorder_detail">Über „Sortieren“ und „Reihenfolge ändern“ verschiebst du Favoriten mit Pfeilen, per Tippen oder mit der Tastatur.</string>
+    <string name="whats_new_1_7_undo_title">Entfernen rückgängig machen</string>
+    <string name="whats_new_1_7_undo_detail">Hast du einen Favoriten versehentlich entfernt, holst du ihn über „Rückgängig“ zurück.</string>
+    <string name="whats_new_1_7_barrier_title">Barriere melden</string>
+    <string name="whats_new_1_7_barrier_detail">Unter „Über Hissi“ meldest du Probleme direkt an uns, auf GitHub oder per E-Mail.</string>
 </resources>
