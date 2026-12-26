@@ -101,6 +101,8 @@ class NearbyUiTest : HissiUiTest() {
         compose.onNode(hasText(string(R.string.title_recents))).assertDoesNotExist()
         compose.onNode(hasText(string(R.string.title_favorites))).assertDoesNotExist()
         compose.onNode(hasSetTextAction()).assertIsNotFocused()
+        // The logo belongs to the favorites, the home screen (FR24).
+        compose.onNode(hasContentDescription(string(R.string.about_open))).assertDoesNotExist()
         checkScreen()
 
         // Opening the search leaves it.

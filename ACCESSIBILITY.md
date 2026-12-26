@@ -33,8 +33,9 @@ What the code already does:
   (`ui/SearchResultsContent.kt`). Screen headlines, region headers and the
   about sheet sections are headings. Decorative icons have
   `contentDescription = null`; icon buttons (about, refresh, theme, alerts,
-  sort, nearby, more options, favorite star, move arrows, clear/close search,
-  "Favoriten anzeigen" on the nearby screen, back) have labels and keep their
+  sort, nearby, more options, favorite star, move arrows, clear search, the
+  back arrow "Favoriten anzeigen" that takes the logo's place on the nearby
+  and search screens (FR24), back) have labels and keep their
   Button role. The search field has a persistent label, the alerts row is one
   switch with its title and hint as the name, the sort menu exposes the active
   order as selected, and the about sheet link rows say that they open the
@@ -290,7 +291,7 @@ a11yland/Hissi) is fixed by the close button and Back handling in
 
 ## Reporting process
 
-In the app: "Über Hissi" (the logo in the app bar) → "Barriere melden" opens
+In the app: "Über Hissi" (the logo in the favorites' app bar) → "Barriere melden" opens
 the issue form in the app's language ("Barriere melden" or "Report a
 barrier"), which sets the `a11y` label for every reporter (maintainers add
 `Android`) and is prefilled with app, device and Android version; "Support
