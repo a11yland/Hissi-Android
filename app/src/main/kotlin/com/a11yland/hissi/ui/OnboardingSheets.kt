@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOff
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Widgets
@@ -123,6 +126,14 @@ private fun WhatsNewContent(version: String) {
                 FeatureRow(Icons.Filled.Widgets, R.string.whats_new_1_6_widget_title, R.string.whats_new_1_6_widget_detail)
                 FeatureRow(Icons.Filled.Notifications, R.string.whats_new_1_6_alerts_title, R.string.whats_new_1_6_alerts_detail)
                 FeatureRow(Icons.Filled.LocationOff, R.string.whats_new_1_6_nearby_title, R.string.whats_new_1_6_nearby_detail)
+            }
+            "1.7" -> {
+                // The accessibility release: the new way around the app
+                // first, the route for reporting what is still in the way last.
+                FeatureRow(Icons.Filled.Search, R.string.whats_new_1_7_screens_title, R.string.whats_new_1_7_screens_detail)
+                FeatureRow(Icons.Filled.SwapVert, R.string.whats_new_1_7_reorder_title, R.string.whats_new_1_7_reorder_detail)
+                FeatureRow(Icons.AutoMirrored.Filled.Undo, R.string.whats_new_1_7_undo_title, R.string.whats_new_1_7_undo_detail)
+                FeatureRow(Icons.Filled.Feedback, R.string.whats_new_1_7_barrier_title, R.string.whats_new_1_7_barrier_detail)
             }
             else -> Unit
         }

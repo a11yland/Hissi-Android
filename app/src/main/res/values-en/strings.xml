@@ -222,4 +222,12 @@
     <string name="whats_new_1_6_alerts_detail">Some devices stop apps in the background. Hissi points this out next to the alerts and links to a guide.</string>
     <string name="whats_new_1_6_nearby_title">\"Nearby\" widget removed</string>
     <string name="whats_new_1_6_nearby_detail">Android gives widgets no location in the background. You still find nearby stations in the app. A faster way: press and hold the app icon and choose \"Nearby\".</string>
+    <string name="whats_new_1_7_screens_title">Search and nearby on their own screens</string>
+    <string name="whats_new_1_7_screens_detail">Search and “Near you” now each have their own screen. The arrow at the top left takes you back to your favorites.</string>
+    <string name="whats_new_1_7_reorder_title">Reorder without dragging</string>
+    <string name="whats_new_1_7_reorder_detail">Under “Sort” and “Change order” you move favorites with arrows, by tapping or with the keyboard.</string>
+    <string name="whats_new_1_7_undo_title">Undo a removal</string>
+    <string name="whats_new_1_7_undo_detail">If you removed a favorite by mistake, “Undo” brings it back.</string>
+    <string name="whats_new_1_7_barrier_title">Report a barrier</string>
+    <string name="whats_new_1_7_barrier_detail">Under “About Hissi” you report problems directly to us, on GitHub or by e-mail.</string>
 </resources>
