@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -24,8 +25,11 @@ class SearchUiTest : HissiUiTest() {
         // The label is the field's name and stays once text is entered.
         val field = compose.onNode(hasSetTextAction() and hasText(string(R.string.search_prompt)))
         field.performClick()
-        compose.onNode(hasContentDescription(string(R.string.close_search)) and hasRole(Role.Button))
-            .assertHasClickAction()
+        // The back arrow stands where the favorites have the logo (FR24).
+        val backToFavorites = hasContentDescription(string(R.string.show_favorites)) and hasRole(Role.Button)
+        val logo = hasContentDescription(string(R.string.about_open)) and hasRole(Role.Button)
+        waitFor(backToFavorites)
+        compose.onNode(logo).assertDoesNotExist()
 
         field.performTextInput("Alexanderplatz")
         waitFor(isHeading() and hasContentDescription("Alexanderplatz", substring = true))
@@ -58,6 +62,14 @@ class SearchUiTest : HissiUiTest() {
         for (index in 0 until rowCount) {
             rows[index].onChildren().filter(star).assertCountEquals(1)
         }
+
+        // From the results it leads to the favorites and drops the query.
+        compose.onNode(logo).assertDoesNotExist()
+        compose.onNode(backToFavorites).performClick()
+        // The arrow is gone; the favorites' headline has the focus (2.4.3).
+        waitFor(hasText(string(R.string.title_favorites)) and isHeading() and isFocused())
+        compose.onNode(logo).assertHasClickAction()
+        compose.onNode(hasSetTextAction() and hasText("Alexanderplatz")).assertDoesNotExist()
     }
 
     // FR17a: before a query is typed the search shows the recent searches

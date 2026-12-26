@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
@@ -160,11 +161,19 @@ fun ContentScreen(
     // Back to the favorites, from the search and from the nearby screen:
     // drop the focus and the keyboard (the mode derives from them and the
     // query).
+    // The control that switched the screen is gone afterwards (the back
+    // arrow gives way to the logo, the nearby button leaves the bar), and the
+    // focus with it. The new screen's headline takes it, like on iOS, so
+    // TalkBack and keyboard users start at its top and hear where they are
+    // (2.4.3).
+    val headlineFocus = remember { FocusRequester() }
+    var headlineFocusPending by remember { mutableStateOf(false) }
     val leaveSearch: () -> Unit = {
         query = ""
         nearbyShown = false
         focusManager.clearFocus()
         keyboard?.hide()
+        headlineFocusPending = true
     }
     // The favorites screen's way to the nearby stations, like the iOS
     // showNearby(): leave the search, open the nearby screen and have its
@@ -255,6 +264,15 @@ fun ContentScreen(
     LaunchedEffect(mode) {
         if (mode != Mode.Nearby) nearbyList.reset()
         recentsExpanded = false
+    }
+    // Once the favorites or the nearby screen is up: the search field gives
+    // its focus up a frame after leaveSearch.
+    LaunchedEffect(mode, headlineFocusPending, selected, station) {
+        if (!headlineFocusPending || selected != null || station != null) return@LaunchedEffect
+        if (mode == Mode.Favorites || mode == Mode.Nearby) {
+            runCatching { headlineFocus.requestFocus() }
+            headlineFocusPending = false
+        }
     }
 
     // Refresh on (re)entering the foreground, then every 30 minutes while it
@@ -401,15 +419,29 @@ fun ContentScreen(
                 modifier = Modifier.imePadding(),
                 topBar = {
                     CenterAlignedTopAppBar(
+                        // The favorites are the home screen (FR24): only there
+                        // this is the logo, on every other mode the way back
+                        // to them.
                         navigationIcon = {
-                            // The logo is decorative (AppIcon), so the button carries
-                            // the name — "Über Hissi", for TalkBack and Voice Access.
-                            val aboutLabel = stringResource(R.string.about_open)
-                            IconButton(
-                                onClick = { showsAbout = true },
-                                modifier = Modifier.semantics { contentDescription = aboutLabel },
-                            ) {
-                                AppIcon(size = 28.dp, cornerRadius = 6.dp)
+                            if (mode == Mode.Favorites) {
+                                // The logo is decorative (AppIcon), so the button carries
+                                // the name — "Über Hissi", for TalkBack and Voice Access.
+                                val aboutLabel = stringResource(R.string.about_open)
+                                IconButton(
+                                    onClick = { showsAbout = true },
+                                    modifier = Modifier.semantics { contentDescription = aboutLabel },
+                                ) {
+                                    AppIcon(size = 28.dp, cornerRadius = 6.dp)
+                                }
+                            } else {
+                                // From the nearby screen and from the search, with or
+                                // without a query (which is dropped).
+                                IconButton(onClick = leaveSearch) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = stringResource(R.string.show_favorites),
+                                    )
+                                }
                             }
                         },
                         // Empty on purpose: the mode's headline sits below the bar,
@@ -466,15 +498,6 @@ fun ContentScreen(
                                             contentDescription = stringResource(R.string.clear_search),
                                         )
                                     }
-                                } else if (mode == Mode.Recents) {
-                                    // Empty but open (recents mode): the way back
-                                    // to the favorites.
-                                    IconButton(onClick = leaveSearch) {
-                                        Icon(
-                                            Icons.Filled.Close,
-                                            contentDescription = stringResource(R.string.close_search),
-                                        )
-                                    }
                                 }
                             },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -488,7 +511,7 @@ fun ContentScreen(
                     Headline(
                         mode = mode,
                         lastChecked = favorites.mapNotNull { it.lastChecked }.maxOrNull(),
-                        onClose = leaveSearch,
+                        focus = headlineFocus,
                     )
                     if (mode == Mode.Favorites) {
                         failureNotice?.let { RefreshFailureCard(it) }
@@ -558,18 +581,25 @@ fun ContentScreen(
 // them, so "checked" is global (the rows show the source's data age). The
 // nearby screen names its radius right below the title (FR19a), so an empty
 // list reads as "nothing within reach" rather than as a failure — title and
-// radius are one heading —, and carries the way back to the favorites, like
-// the iOS close button.
+// radius are one heading.
 @Composable
-private fun Headline(mode: Mode, lastChecked: java.time.Instant?, onClose: () -> Unit) {
+private fun Headline(mode: Mode, lastChecked: java.time.Instant?, focus: FocusRequester) {
     Row(
-        verticalAlignment = if (mode == Mode.Nearby) Alignment.Top else Alignment.Bottom,
+        verticalAlignment = Alignment.Bottom,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(top = 4.dp, bottom = 8.dp),
     ) {
-        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+        // Focusable only to receive the focus after a screen switch (see
+        // headlineFocus in ContentScreen).
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(focus)
+                .focusable()
+                .semantics(mergeDescendants = true) { heading() },
+        ) {
             Text(
                 stringResource(
                     when (mode) {
@@ -599,12 +629,6 @@ private fun Headline(mode: Mode, lastChecked: java.time.Instant?, onClose: () ->
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
             )
-        }
-        if (mode == Mode.Nearby) {
-            // 48 dp target; the search's own way back is in its field.
-            IconButton(onClick = onClose) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.show_favorites))
-            }
         }
     }
 }

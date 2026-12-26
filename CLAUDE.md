@@ -130,7 +130,11 @@ comments in the catalog before bumping anything.
     with the radius below, FR19a), the recent searches (`RecentsContent`:
     collapsed by default and again whenever the mode changes, their bulk
     delete inside the section, FR17a) and search results, based on
-    `nearbyShown`, search focus and query; the detail screen (`ElevatorDetailScreen`) is a
+    `nearbyShown`, search focus and query. The favorites are the home
+    screen (FR24): only there the app bar's navigation icon is the logo
+    ("Über Hissi"); in every other mode a back arrow ("Favoriten anzeigen")
+    stands in its place and returns to the favorites, dropping the query —
+    the search field's X only clears the query. The detail screen (`ElevatorDetailScreen`) is a
     state-based overlay, and so is `StationScreen`, which a nearby row opens
     (all elevators of the station; a station's only elevator opens its detail
     right away). Back from it lands on the nearby list with the same rows

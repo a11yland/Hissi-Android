@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertTrue
@@ -86,7 +87,7 @@ class NearbyUiTest : HissiUiTest() {
         waitFor(isNearbyRow(ALEXANDERPLATZ))
 
         compose.onNode(hasContentDescription(string(R.string.show_favorites)) and hasRole(Role.Button)).performClick()
-        waitFor(hasText(string(R.string.title_favorites)) and isHeading())
+        waitFor(hasText(string(R.string.title_favorites)) and isHeading() and isFocused())
     }
 
     // Titled "In deiner Nähe" with the radius below, as one heading; no
@@ -94,13 +95,16 @@ class NearbyUiTest : HissiUiTest() {
     @Test
     fun nearbyIsAScreenOfItsOwn() = launch(favorites = true) {
         openNearby()
-        compose.onNode(
+        // It has the focus: the nearby button that was tapped is gone (2.4.3).
+        waitFor(
             isHeading() and hasText(string(R.string.title_nearby)) and
-                hasText(string(R.string.nearby_within, "1 km")),
-        ).assertExists()
+                hasText(string(R.string.nearby_within, "1 km")) and isFocused(),
+        )
         compose.onNode(hasText(string(R.string.title_recents))).assertDoesNotExist()
         compose.onNode(hasText(string(R.string.title_favorites))).assertDoesNotExist()
         compose.onNode(hasSetTextAction()).assertIsNotFocused()
+        // The logo belongs to the favorites, the home screen (FR24).
+        compose.onNode(hasContentDescription(string(R.string.about_open))).assertDoesNotExist()
         checkScreen()
 
         // Opening the search leaves it.
