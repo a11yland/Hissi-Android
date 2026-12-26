@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -115,8 +116,9 @@ class FavoritesUiTest : HissiUiTest() {
 
         // No star next to the arrows, so a mistap removes nothing.
         compose.onAllNodes(button(R.string.fav_remove)).assertCountEquals(0)
-        val up = compose.onAllNodes(button(R.string.move_up))
-        val down = compose.onAllNodes(button(R.string.move_down))
+        // Each arrow names its row.
+        val up = compose.onAllNodes(arrow(R.string.move_up_named))
+        val down = compose.onAllNodes(arrow(R.string.move_down_named))
         up.assertCountEquals(favoriteCount)
         down.assertCountEquals(favoriteCount)
         up[0].assertIsNotEnabled()
@@ -141,7 +143,7 @@ class FavoritesUiTest : HissiUiTest() {
         waitForFocus(down[0])
 
         compose.onNode(hasText(string(R.string.reorder_done)) and hasRole(Role.Button)).performClick()
-        compose.onAllNodes(button(R.string.move_up)).assertCountEquals(0)
+        compose.onAllNodes(arrow(R.string.move_up_named)).assertCountEquals(0)
         compose.onAllNodes(button(R.string.fav_remove)).assertCountEquals(favoriteCount)
     }
 
@@ -204,6 +206,14 @@ class FavoritesUiTest : HissiUiTest() {
 
     private fun button(@StringRes label: Int) =
         hasContentDescription(string(label)) and hasRole(Role.Button)
+
+    // An arrow of the reorder mode: a button named after one of the favorites.
+    private fun arrow(@StringRes label: Int): SemanticsMatcher {
+        val names = storedFavorites().map { string(label, FavoriteFeedback.subject(it)) }.toSet()
+        return SemanticsMatcher("arrow button named after its row") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it in names } == true
+        } and hasRole(Role.Button)
+    }
 
     private fun waitForAnnouncement(text: String) =
         waitFor(hasContentDescription(text), useUnmergedTree = true)

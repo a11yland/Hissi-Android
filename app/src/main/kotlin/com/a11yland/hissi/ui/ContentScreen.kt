@@ -93,6 +93,7 @@ import com.a11yland.hissi.R
 import com.a11yland.hissi.core.NearbyStations
 import com.a11yland.hissi.alerts.alertBody
 import com.a11yland.hissi.alerts.alertTitle
+import com.a11yland.hissi.core.FavoriteFeedback
 import com.a11yland.hissi.core.FavoritesOrder
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.RefreshFailureNotice
@@ -880,7 +881,11 @@ private fun FavoritesContent(
                                     // Visible single-tap and keyboard way to
                                     // move a row (2.5.7, 2.1.1). The star is
                                     // gone meanwhile, so a mistap next to an
-                                    // arrow removes nothing.
+                                    // arrow removes nothing. Each arrow
+                                    // names its row: a list of identical
+                                    // "Nach oben bewegen" says nothing when
+                                    // read out of context.
+                                    val subject = FavoriteFeedback.subject(elevator)
                                     val upFocus = remember { FocusRequester() }
                                     val downFocus = remember { FocusRequester() }
                                     IconButton(
@@ -888,14 +893,20 @@ private fun FavoritesContent(
                                         enabled = index > 0,
                                         modifier = Modifier.focusRequester(upFocus),
                                     ) {
-                                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = moveUpLabel)
+                                        Icon(
+                                            Icons.Filled.KeyboardArrowUp,
+                                            contentDescription = stringResource(R.string.move_up_named, subject),
+                                        )
                                     }
                                     IconButton(
                                         onClick = { moveRow(elevator, index, 1, upFocus) },
                                         enabled = index < favorites.size - 1,
                                         modifier = Modifier.focusRequester(downFocus),
                                     ) {
-                                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = moveDownLabel)
+                                        Icon(
+                                            Icons.Filled.KeyboardArrowDown,
+                                            contentDescription = stringResource(R.string.move_down_named, subject),
+                                        )
                                     }
                                 } else {
                                     // The grip says the rows can be dragged —
