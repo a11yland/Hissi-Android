@@ -55,6 +55,8 @@
     <string name="order_manual">Eigene Reihenfolge</string>
     <string name="move_up">Nach oben bewegen</string>
     <string name="move_down">Nach unten bewegen</string>
+    <string name="move_up_named">%1$s nach oben bewegen</string>
+    <string name="move_down_named">%1$s nach unten bewegen</string>
     <string name="moved_announcement">%1$s an Position %2$d von %3$d</string>
     <!-- a11yland/Hissi#14: moving favorites without dragging. -->
     <string name="reorder_start">Reihenfolge ändern</string>

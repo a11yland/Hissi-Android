@@ -59,7 +59,8 @@ What the code already does:
   drag; "Reihenfolge ändern" in the sort menu shows up/down arrow buttons in
   every row (single tap, reachable by keyboard; "Fertig" ends it, the star is
   hidden meanwhile, and an arrow that becomes disabled at the top or bottom
-  hands the focus to the row's other arrow), and the rows also offer "Nach
+  hands the focus to the row's other arrow; each arrow names its row, "S+U
+  Pankow, Gleis 2/3 nach oben bewegen"), and the rows also offer "Nach
   oben bewegen"/"Nach unten bewegen" as custom accessibility actions; the new
   position is announced ("… an Position 2 von 5") through a polite live region
   (`ui/ContentScreen.kt`, `FavoritesContent`). Pull-to-refresh has a refresh
