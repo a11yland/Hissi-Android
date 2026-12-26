@@ -34,8 +34,8 @@ android {
         applicationId = "com.a11yland.Hissi"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.6"
+        versionCode = 10
+        versionName = "1.7.0"
         // Escaped: a token containing " or \ must not break the generated
         // source with a cryptic compile error.
         val escapedToken = transitToken.replace("\\", "\\\\").replace("\"", "\\\"")
