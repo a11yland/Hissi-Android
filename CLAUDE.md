@@ -124,6 +124,9 @@ comments in the catalog before bumping anything.
     `HissiApplication`), DataStore-backed repositories (favorites, recents,
     onboarding, alerts), `FavoritesRefresher` (the single refresh path for app,
     widgets and alert worker; the stored favorites double as status cache).
+    Auto Backup keeps only the favorites DataStore (`backup_rules.xml`,
+    `data_extraction_rules.xml`, FR4a); `BackupRulesTest` ties the path to
+    `FAVORITES_DATASTORE_NAME`.
   - `ui/`: one screen, no navigation library. `ContentScreen` switches between
     favorites, the nearby screen (`NearbySection`; a mode of its own, opened
     by the nearby button and the launcher shortcut, titled "In deiner Nähe"

@@ -12,7 +12,12 @@ import com.a11yland.hissi.core.MonitoredElevator
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 
-private val Context.favoritesDataStore by preferencesDataStore(name = "favorites")
+// The only file Auto Backup keeps (res/xml/backup_rules.xml and
+// data_extraction_rules.xml name it as datastore/<name>.preferences_pb). A
+// rename must change those files too; a test asserts they agree.
+internal const val FAVORITES_DATASTORE_NAME = "favorites"
+
+private val Context.favoritesDataStore by preferencesDataStore(name = FAVORITES_DATASTORE_NAME)
 
 // User-selected elevators to monitor — the Android counterpart of the iOS
 // FavoritesStore, persisted via Preferences DataStore. Starts empty; users

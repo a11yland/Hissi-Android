@@ -9,6 +9,10 @@
     <!-- Disruption alerts; requested in context from the alerts toggle. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Auto Backup keeps only the favorites (FR4a): the rules name that one
+         DataStore file. Recent searches, alert state, onboarding and the
+         catalog cache are device-local; a restored alert state is stale.
+         Android 12+ reads dataExtractionRules, 11 and lower fullBackupContent. -->
     <application
         android:name=".HissiApplication"
         android:icon="@mipmap/ic_launcher"
@@ -16,7 +20,10 @@
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Hissi">
+        android:theme="@style/Theme.Hissi"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules">
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"

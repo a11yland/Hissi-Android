@@ -120,8 +120,8 @@ in the background, so the tile showed "Standort nicht verfügbar" most of the
 time. The nearby launcher shortcut remains.
 
 Deferred / decide later: Wear OS (app + Tiles + complications), Assistant App
-Actions (effectively dead; launcher shortcuts are done), a backup/transfer
-story (FR4a — no `allowBackup` yet),
+Actions (effectively dead; launcher shortcuts are done), a user-chosen
+backup/transfer file (FR4a steps 2–4; Auto Backup already keeps only the favorites),
 a startable Live-Update surface on top of the alerts (hybrid), Android 16
 Live Updates styling.
 
