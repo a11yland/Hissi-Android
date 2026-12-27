@@ -13,11 +13,12 @@ import java.time.Instant
 // are not here: the dates and the German/English wording are the UI's
 // (string resources), so this file only carries the numbers.
 //
-// A span without an end is not always running: the source leaves some open
-// after the elevator was repaired (AccessibilityCloudClient.currentSpan). It
-// runs only while it is the elevator's newest span and the elevator is not
-// reported as working. Otherwise its end is not on record; it is left out and
-// counts as a gap, never as a guess (D3).
+// A span without an end, or with a planned end still ahead, is not always
+// running: the source leaves some open after the elevator was repaired
+// (AccessibilityCloudClient.currentSpan). It runs only while it is the
+// elevator's newest span and the elevator is not reported as working.
+// Otherwise its real end is not on record; it is left out and counts as a
+// gap, never as a guess (D3).
 object DisruptionHistory {
     val window: Duration = Duration.ofDays(90)
 
@@ -67,7 +68,7 @@ object DisruptionHistory {
     // the elevator's current status, null when unknown.
     fun evaluate(spans: List<Span>, isWorking: Boolean? = null, now: Instant): Display {
         val windowStart = now.minus(window)
-        // The newest start on record: a span without an end that began before
+        // The newest start on record: a span not yet ended that began before
         // it has been superseded.
         val newestStart = spans.map { it.start }.filter { !it.isAfter(now) }.maxOrNull()
         var unknownSeen = false
@@ -81,10 +82,10 @@ object DisruptionHistory {
             when (span.status) {
                 Status.UNKNOWN -> unknownSeen = true
                 Status.OUT_OF_SERVICE -> {
-                    // No end on record, but a newer span or a working elevator
+                    // Not ended on record, but a newer span or a working elevator
                     // says it is over: when, nobody knows. A gap, like `unknown`.
                     val superseded = newestStart != null && newestStart.isAfter(span.start)
-                    if (span.end == null && (isWorking == true || superseded)) {
+                    if (isRunning && (isWorking == true || superseded)) {
                         unknownSeen = true
                     } else {
                         periods += Period(span.start, end, isRunning)

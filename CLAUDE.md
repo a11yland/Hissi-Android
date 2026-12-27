@@ -104,7 +104,7 @@ comments in the catalog before bumping anything.
   rules, `ServiceBreak` (the nights to Monday through Friday, 00:00 to 05:00
   Europe/Berlin — one definition for the alerts, FR21a, and the disruption
   history, FR27), `DisruptionHistory` (FR27: the past disruptions of the last 90 days, the
-  iOS rules, pure; a span without an end runs only while it is the newest
+  iOS rules, pure; a span without an end or with a planned end still ahead runs only while it is the newest
   one and the elevator is not reported as working, otherwise it is a gap;
   `DisruptionHistoryStore`, the 30-minute cache;
   `TransitApi.fetchStatusHistory` and `AccessibilityCloudClient.parseStatusHistory`),
