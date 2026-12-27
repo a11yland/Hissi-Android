@@ -16,6 +16,8 @@ import com.a11yland.hissi.core.AlertBaseline
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.RefreshInterval
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -93,8 +95,22 @@ class AlertsRepository(private val context: Context) {
         }.getOrNull()
     }
 
+    // Written beside the file and moved over it: a write cut short leaves the
+    // old baseline, never half a file that reads as "none" and makes the next
+    // check seed silently, swallowing a breakdown. A failed write keeps the old
+    // baseline as well; the next check then announces the same change again
+    // rather than not at all.
     suspend fun saveBaseline(baseline: AlertBaseline) = withContext(Dispatchers.IO) {
-        runCatching { baselineFile.writeText(json.encodeToString(baseline)) }
+        runCatching {
+            val pending = File(baselineFile.parentFile, baselineFile.name + ".tmp")
+            pending.writeText(json.encodeToString(baseline))
+            Files.move(
+                pending.toPath(),
+                baselineFile.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
+        }
         Unit
     }
 
