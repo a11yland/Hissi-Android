@@ -35,7 +35,11 @@ class DisruptionAlertsWorker(
         // The service break is evaluated too, but silently and without moving
         // the baseline (StandingAlerts); a null baseline is kept as it is.
         val evaluation = StandingAlerts.evaluate(baseline, refreshed.elevators, Instant.now())
-        evaluation.alert?.let { AlertNotifications.post(applicationContext, it) }
+        // While a live status runs it alerts itself (LiveStatusWorker), so a
+        // change is announced once; the baseline moves either way.
+        if (container.liveStatus.session.value == null) {
+            evaluation.alert?.let { AlertNotifications.post(applicationContext, it) }
+        }
         evaluation.baseline?.let { alerts.saveBaseline(it) }
         return Result.success()
     }

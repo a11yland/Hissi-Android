@@ -102,7 +102,8 @@ comments in the catalog before bumping anything.
   `StationAliases` — Hbf/Hauptbahnhof, Bhf/Bf/Bahnhof —,
   `TransitClassification`), `NearbyStations`, `DisruptionAlert` transition
   rules (in-app announcement), `StandingAlerts` (the background check's
-  baseline, FR21a), `ServiceBreak` (the nights to Monday through Friday, 00:00 to 05:00
+  baseline, FR21a), `LiveStatus` (FR21, FR21b: session, end rules, the rows and the
+  out-of-date phase of the live status the user starts), `ServiceBreak` (the nights to Monday through Friday, 00:00 to 05:00
   Europe/Berlin — one definition for the alerts, FR21a, and the disruption
   history, FR27), `StatusExpiry` (FR14a: the widget presents a status without a
   successful check for four refresh intervals as unknown), `AlertsHint` and
@@ -155,7 +156,16 @@ comments in the catalog before bumping anything.
     instead.
   - `alerts/`: `DisruptionAlertsWorker` (periodic WorkManager job; quiet and
     baseline-keeping in the service break, FR21a) and
-    `AlertNotifications` (one channel, one notification). The hints under the
+    `AlertNotifications` (one channel, one notification). The live status
+    (FR21): `LiveStatusRepository` in `data/` holds the session and schedules
+    `LiveStatusWorker` (every 15 min, alerts at night too, no foreground
+    service); `LiveStatusNotifications` posts the ongoing notification (Live
+    Update from Android 16, removed by Android at the end time) and sets the
+    alarm that redraws it as "möglicherweise veraltet"; `LiveStatusReceiver`
+    takes the stop action and that alarm. While it runs the standing alerts
+    stay silent, so a change is announced once. Behind the bell
+    (`AlertsSheet`): the cards "Dauerhaft" and "Für die Fahrt (Live-Status)"
+    (`ui/LiveStatusSection.kt`); the bell has three states (FR28). The hints under the
     alerts toggle (`ui/AlertsSection.kt`) follow `AlertsHint` in `:core`;
     devices of an `OemFamily` are pointed to the guide on hissi.app
     (`alerts_oem_guide_url`, anchor per family — permanent paths).

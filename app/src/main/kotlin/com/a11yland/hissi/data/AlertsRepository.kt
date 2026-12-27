@@ -15,6 +15,7 @@ import com.a11yland.hissi.alerts.DisruptionAlertsWorker
 import com.a11yland.hissi.core.AlertBaseline
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.RefreshInterval
+import com.a11yland.hissi.core.StandingAlerts
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -96,6 +97,12 @@ class AlertsRepository(private val context: Context) {
     suspend fun saveBaseline(baseline: AlertBaseline) = withContext(Dispatchers.IO) {
         runCatching { baselineFile.writeText(json.encodeToString(baseline)) }
         Unit
+    }
+
+    // A change the live status already announced (LiveStatusWorker): it moves
+    // the baseline, also in the service break, so it is not announced twice.
+    suspend fun markAnnounced(elevators: List<MonitoredElevator>) {
+        saveBaseline(StandingAlerts.advance(baseline(), elevators).baseline ?: return)
     }
 
     private suspend fun clearBaseline() = withContext(Dispatchers.IO) {

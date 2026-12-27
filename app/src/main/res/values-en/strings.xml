@@ -166,6 +166,27 @@
     <string name="alerts_oem_guide_url">https://hissi.app/en/support/android/#%1$s</string>
     <string name="alerts_oem_open">Open App info</string>
     <string name="alerts_oem_hide">Hide</string>
+    <string name="alerts_standing_title">Standing</string>
+    <string name="alerts_bell_on">Disruption alerts on</string>
+    <string name="alerts_bell_live_status">Live status running</string>
+    <string name="live_status_title">For the trip (live status)</string>
+    <string name="live_status_hint">Shows your favorites as a notification, also on the lock screen, and speaks up when an elevator breaks down or works again – checked about every 15 minutes, at night too. Ends automatically.</string>
+    <string name="live_status_start_trip">For the trip (2 hrs)</string>
+    <string name="live_status_start_until_repaired">Until everything runs again</string>
+    <string name="live_status_running">Live status running. %1$s</string>
+    <string name="live_status_stop">Stop</string>
+    <string name="live_status_denied">The live status is a notification. Notifications are off – allow them in Settings.</string>
+    <string name="live_status_channel">Live status</string>
+    <string name="live_status_checked">As of %1$s</string>
+    <string name="live_status_checked_outdated">As of %1$s, possibly outdated</string>
+    <string name="live_status_never_checked">Data age unknown, possibly outdated</string>
+    <string name="live_status_ends_at">Ends at %1$s</string>
+    <string name="live_status_ends_when_repaired">Ends once everything runs again, at %1$s at the latest</string>
+    <string name="live_status_row">%1$s, %2$s: %3$s</string>
+    <plurals name="live_status_more">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
     <string name="alert_broke_title">Elevator out of service</string>
     <string name="alert_repaired_title">Elevator working again</string>
     <string name="alert_and_more">%1$s and %2$d more</string>
