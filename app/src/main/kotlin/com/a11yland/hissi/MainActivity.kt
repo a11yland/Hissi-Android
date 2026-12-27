@@ -21,6 +21,7 @@ import com.a11yland.hissi.core.Palette
 import com.a11yland.hissi.core.WcagContrast
 import com.a11yland.hissi.ui.ContentScreen
 import com.a11yland.hissi.ui.LocalDarkTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -28,7 +29,14 @@ class MainActivity : ComponentActivity() {
         // the nearby block (locate and present the search) — the Android
         // counterpart of AppDeepLink.nearby.
         const val EXTRA_SHOW_NEARBY = "com.a11yland.hissi.SHOW_NEARBY"
+
+        // Debug builds only: `am start … --ez com.a11yland.hissi.REVIEW_NOW true`
+        // lets the store rating pass its thresholds at once, so the dialog can
+        // be checked on a device (iOS: -HissiReviewNow YES).
+        const val EXTRA_REVIEW_NOW = "com.a11yland.hissi.REVIEW_NOW"
     }
+
+    private val container get() = (application as HissiApplication).container
 
     // Counts nearby requests so a repeated tap (same extra, singleTop
     // onNewIntent) re-triggers the LaunchedEffect keyed on it.
@@ -38,6 +46,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (intent?.getBooleanExtra(EXTRA_SHOW_NEARBY, false) == true) nearbyRequests++
+        if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_REVIEW_NOW, false) == true) {
+            container.review.debugThresholds = true
+        }
         setContent {
             // Session-only appearance override, mirroring iOS AppAppearance:
             // resets to the system setting on every cold start by design —
@@ -65,6 +76,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    // FR18a: a start counts when the activity comes to the front, once per
+    // process (ReviewRepository.recordStart). A worker or widget start has no
+    // activity and counts nothing.
+    override fun onResume() {
+        super.onResume()
+        container.appScope.launch { container.review.recordStart() }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -38,8 +38,8 @@ What the code already does:
   and search screens (FR24), back) have labels and keep their
   Button role. The search field has a persistent label, the alerts row is one
   switch with its title and hint as the name, the sort menu exposes the active
-  order as selected, and the about sheet link rows say that they open the
-  browser. Label/value pairs on the detail screen and notice cards are merged
+  order as selected, the about sheet link rows say that they open the
+  browser, and the rating row says that it opens the Play Store. Label/value pairs on the detail screen and notice cards are merged
   into one element.
 - **Screen structure.** The detail screen announces itself through a pane
   title and carries the station name as a heading. The heading is the
@@ -99,6 +99,10 @@ What the code already does:
 - **Back from the detail screen** the favorites list keeps its scroll
   position, and the opened row gets the focus back for TalkBack and keyboard
   users (`ui/ContentScreen.kt`).
+- **Store rating.** "Über Hissi" → Feedback starts with "Hissi bewerten",
+  which opens the Play Store app (`market:` link, the web page without one)
+  and says so ("im Play Store öffnen"). The Play In-App Review dialog that
+  appears on its own after some use is Google's UI (`ui/ReviewRequest.kt`).
 - **Reporting a barrier.** "Über Hissi" has a Feedback section: "Barriere
   melden" opens the issue form of the shared tracker in the app's language,
   which sets the `a11y` label (maintainers add `Android`) and comes with
@@ -216,6 +220,10 @@ Unverified items are marked as such; please report what you find.
   focus back (`ui/ContentScreen.kt` `FavoritesContent`). Whether TalkBack
   follows that focus in touch mode is unverified on a device. Back from a
   search result, focus is not restored. 2.4.3.
+
+- The Play In-App Review dialog is Google's UI and shows at Google's
+  discretion; whether TalkBack and Switch Access handle it is unverified on a
+  device. Hissi cannot tell whether it appeared.
 
 **Input and targets**
 
@@ -342,4 +350,4 @@ detail, widgets, alerts) is treated as a bug with priority over new features.
   labels) is kept in step with
   [Hissi-iOS](https://github.com/a11yland/Hissi-iOS).
 
-Last reviewed: 2026-12-22.
+Last reviewed: 2026-12-27.

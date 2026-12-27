@@ -1,5 +1,8 @@
 package com.a11yland.hissi.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -34,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.core.net.toUri
 import com.a11yland.hissi.R
 import com.a11yland.hissi.core.FeedbackLinks
 
@@ -142,13 +147,19 @@ fun AboutSheet(onDismiss: () -> Unit) {
             // The way to report a barrier from inside the app (Hissi#10): the
             // people most affected may never find the issue tracker. The
             // visible text is the row's name, so Voice Access users can say
-            // "Barriere melden".
+            // "Barriere melden". The rating comes first (FR18a): praise and an
+            // overall verdict here, faults and barriers in the rows below.
             Section(stringResource(R.string.about_feedback_title)) {
                 Text(
                     stringResource(R.string.about_feedback_detail),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                LinkRow(
+                    label = stringResource(R.string.about_rate),
+                    onClickLabel = stringResource(R.string.link_open_play_store),
+                ) { openRating(context, uriHandler) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 LinkRow(stringResource(R.string.about_report_barrier)) { uriHandler.openUri(reportUrl) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val supportUrl = stringResource(R.string.about_support_url)
@@ -218,18 +229,34 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
-// A row that opens a web page: title left, an outward arrow right so the
-// row says it leaves the app. The whole row is the target, at least 48 dp
-// tall; TalkBack hears "Doppeltippen, um im Browser zu öffnen" — the arrow
-// says it only to the eye.
+// "Hissi bewerten" (FR18a, iOS: FeedbackLinks.rateApp): the Play Store app,
+// where the rating is written. Without an app that handles the market: link
+// (no Play Store, e.g. a device without Google services) the store's web page
+// opens instead.
+private fun openRating(context: Context, uriHandler: UriHandler) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, FeedbackLinks.RATE_APP_MARKET.toUri()))
+    } catch (notFound: ActivityNotFoundException) {
+        uriHandler.openUri(FeedbackLinks.RATE_APP_WEB)
+    }
+}
+
+// A row that opens a web page (or, for the rating, the Play Store): title
+// left, an outward arrow right so the row says it leaves the app. The whole
+// row is the target, at least 48 dp tall; TalkBack hears "Doppeltippen, um im
+// Browser zu öffnen" (`onClickLabel`) — the arrow says it only to the eye.
 @Composable
-private fun LinkRow(label: String, onClick: () -> Unit) {
+private fun LinkRow(
+    label: String,
+    onClickLabel: String = stringResource(R.string.link_open_browser),
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(
-                onClickLabel = stringResource(R.string.link_open_browser),
+                onClickLabel = onClickLabel,
                 role = Role.Button,
                 onClick = onClick,
             )

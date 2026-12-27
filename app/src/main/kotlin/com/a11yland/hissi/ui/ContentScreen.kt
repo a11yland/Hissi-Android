@@ -1,6 +1,7 @@
 package com.a11yland.hissi.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -53,6 +54,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
@@ -98,6 +100,7 @@ import com.a11yland.hissi.core.FavoritesOrder
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.RefreshFailureNotice
 import com.a11yland.hissi.core.RefreshInterval
+import com.a11yland.hissi.core.ReviewGate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -215,6 +218,14 @@ fun ContentScreen(
     // "Reihenfolge ändern": up/down buttons in every row instead of the
     // star — the way to reorder without dragging (a11yland/Hissi#14).
     var reordering by rememberSaveable { mutableStateOf(false) }
+    // "Über Hissi" behind the app bar logo, like the iOS toolbar logo, and the
+    // disruption alerts behind the bell, like the iOS live status. Here rather
+    // than in the Scaffold, because the store rating check must see them.
+    var showsAbout by rememberSaveable { mutableStateOf(false) }
+    var showsAlerts by rememberSaveable { mutableStateOf(false) }
+    // The removal the undo snackbar offers, null when none shows (FR26). Here
+    // for the same reason as the sheets (ReviewGate: no undo showing).
+    var undoChange by remember { mutableStateOf<MonitorViewModel.FavoriteChange.Removed?>(null) }
     // Where the focus goes after a removal (next row, previous row, empty
     // state) or an undo (the restored row) — a11yland/Hissi#28.
     var listFocusTarget by remember { mutableStateOf<ListFocusTarget?>(null) }
@@ -279,7 +290,10 @@ fun ContentScreen(
     // Refresh on (re)entering the foreground, then every 30 minutes while it
     // stays there — the Android counterpart of the iOS on-appear +
     // scenePhase-active + Task.sleep loop.
+    // inForeground: the store rating only asks while the app is in front (FR18a).
+    var inForeground by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
+        inForeground = true
         val job = scope.launch {
             monitor.refresh()
             while (true) {
@@ -287,7 +301,10 @@ fun ContentScreen(
                 monitor.refresh()
             }
         }
-        onPauseOrDispose { job.cancel() }
+        onPauseOrDispose {
+            job.cancel()
+            inForeground = false
+        }
     }
 
     // Debounced two-phase search; a keystroke cancels the previous search
@@ -337,6 +354,7 @@ fun ContentScreen(
                 if (change.fromList) {
                     listFocusTarget = ListFocusTarget(change.focusId)
                     snackbarHost.currentSnackbarData?.dismiss()
+                    undoChange = change
                     scope.launch {
                         val result = snackbarHost.showSnackbar(
                             message = message,
@@ -344,6 +362,8 @@ fun ContentScreen(
                             withDismissAction = screenReaderOn,
                             duration = if (screenReaderOn) SnackbarDuration.Indefinite else SnackbarDuration.Long,
                         )
+                        // A newer removal may have taken the bar meanwhile.
+                        if (undoChange === change) undoChange = null
                         if (result == SnackbarResult.ActionPerformed) monitor.undoRemoval(change)
                     }
                 }
@@ -353,6 +373,37 @@ fun ContentScreen(
     // Reordering needs two rows, and belongs to the favorites list.
     LaunchedEffect(mode, favorites.size) {
         if (mode != Mode.Favorites || favorites.size < 2) reordering = false
+    }
+
+    // The store rating (FR18a, ReviewGate): asked once a favorites refresh has
+    // landed and the screen is calm. The check runs again after the 2 s delay,
+    // with the screen as it is then — hence the state read through
+    // rememberUpdatedState, not the moment captured at launch.
+    val refreshFailures by monitor.refreshFailures.collectAsState()
+    val reviewMoment = ReviewGate.Moment(
+        refreshSucceeded = refreshFailures.isEmpty(),
+        allFavoritesWorking = favorites.all { it.isWorking == true },
+        appInForeground = inForeground,
+        onFavorites = mode == Mode.Favorites && !reordering,
+        sheetOpen = pendingOnboarding != null || showsAbout || showsAlerts,
+        undoShowing = undoChange != null,
+        detailOpen = selected != null || station != null,
+    )
+    val latestReviewMoment by rememberUpdatedState(reviewMoment)
+    val activity = LocalActivity.current
+    var refreshWasRunning by remember { mutableStateOf(false) }
+    LaunchedEffect(isRefreshing) {
+        // A refresh landed: the loading flag went off. Its first value is not one.
+        val landed = refreshWasRunning && !isRefreshing
+        refreshWasRunning = isRefreshing
+        if (!landed || activity == null) return@LaunchedEffect
+        // Cancelled by the next refresh, so only a settled refresh is checked.
+        delay(REVIEW_CALM_DELAY_MS)
+        if (monitor.mayAskForReview(latestReviewMoment)) {
+            // Stored first: the quota is spent even if the dialog is cancelled.
+            monitor.reviewRequested()
+            requestPlayReview(activity)
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -399,14 +450,10 @@ fun ContentScreen(
                 OnboardingSheet(sheet = sheet, onDismiss = { monitor.dismissOnboarding() })
             }
 
-            // "Über Hissi" behind the app bar logo, like the iOS toolbar logo.
-            var showsAbout by rememberSaveable { mutableStateOf(false) }
             if (showsAbout) {
                 AboutSheet(onDismiss = { showsAbout = false })
             }
-            // The disruption alerts behind the bell, like the iOS live status.
             val alertsEnabled by monitor.alertsEnabled.collectAsState()
-            var showsAlerts by rememberSaveable { mutableStateOf(false) }
             if (showsAlerts) {
                 AlertsSheet(
                     enabled = alertsEnabled,
@@ -633,6 +680,10 @@ private fun Headline(mode: Mode, lastChecked: java.time.Instant?, focus: FocusRe
         }
     }
 }
+
+// The calm moment of the store rating holds this long after a favorites
+// refresh landed (FR18a, ReviewGate; iOS: Task.sleep(2 s) in ContentView).
+private const val REVIEW_CALM_DELAY_MS = 2_000L
 
 // `Recents` is the search before a query is typed; `Nearby` a screen of its
 // own, never part of the search.

@@ -78,7 +78,8 @@
     <string name="about_privacy_detail">Hissi braucht kein Konto und sammelt keine Daten. Favoriten liegen auf deinem Gerät, dein Standort verlässt das Gerät nicht.</string>
     <string name="about_version_label">Version</string>
     <string name="about_feedback_title">Feedback</string>
-    <string name="about_feedback_detail">Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite.</string>
+    <string name="about_feedback_detail">Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite. Hissi gefällt dir? Eine Bewertung im Play Store hilft anderen, die App zu finden.</string>
+    <string name="about_rate">Hissi bewerten</string>
     <string name="about_report_barrier">Barriere melden</string>
     <string name="about_support">Support und Kontakt</string>
     <string name="about_support_url">https://hissi.app/support/</string>
@@ -198,6 +199,7 @@
     <string name="onboarding_get_started">Los geht\'s</string>
     <string name="onboarding_continue">Weiter</string>
     <string name="link_open_browser">im Browser öffnen</string>
+    <string name="link_open_play_store">im Play Store öffnen</string>
     <string name="refresh_no_change">Aktualisiert, keine Änderung</string>
     <string name="refreshing_state">Wird aktualisiert</string>
     <plurals name="nearby_found">
