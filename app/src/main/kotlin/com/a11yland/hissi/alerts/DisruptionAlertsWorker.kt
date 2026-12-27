@@ -36,6 +36,9 @@ class DisruptionAlertsWorker(
         // Read, decide, announce and save as one step: the live status' worker
         // moves the same baseline (AlertsRepository.withBaseline).
         alerts.withBaseline { baseline ->
+            // Turned off while the refresh ran: the baseline is gone and stays
+            // gone, so turning the alerts on again starts silent.
+            if (!alerts.isEnabled()) return@withBaseline
             val evaluation = StandingAlerts.evaluate(baseline, refreshed.elevators, Instant.now())
             // While a live status runs it alerts itself (LiveStatusWorker), so a
             // change is announced once; the baseline moves either way.

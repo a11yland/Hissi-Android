@@ -38,7 +38,7 @@ class LiveStatusWorker(
         // What the live status announced counts as announced for the standing
         // alerts as well, so a change is reported once — also in the service
         // break, where their own check does not move the baseline.
-        if (container.alerts.isEnabled()) container.alerts.markAnnounced(refreshed.elevators)
+        container.alerts.markAnnounced(refreshed.elevators)
         live.present(refreshed.elevators)
         return Result.success()
     }

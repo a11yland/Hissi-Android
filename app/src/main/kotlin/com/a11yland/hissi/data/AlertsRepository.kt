@@ -122,8 +122,9 @@ class AlertsRepository(private val context: Context) {
 
     // A change the live status already announced (LiveStatusWorker): it moves
     // the baseline, also in the service break, so it is not announced twice.
+    // Nothing while the alerts are off: there is no baseline to keep then.
     suspend fun markAnnounced(elevators: List<MonitoredElevator>) = withBaseline { baseline ->
-        StandingAlerts.advance(baseline, elevators).baseline?.let { saveBaseline(it) }
+        if (isEnabled()) StandingAlerts.advance(baseline, elevators).baseline?.let { saveBaseline(it) }
         Unit
     }
 
