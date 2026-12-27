@@ -44,6 +44,19 @@ data class MonitoredElevator(
     // existed; they sort after the timestamped ones (FavoritesOrdering).
     val addedAtEpochMillis: Long? = null,
 ) {
+    // The favorite without its status: what leaves the device (Auto Backup,
+    // device transfer) is read back as this, membership and placement, never
+    // a status that is stale by the time anyone reads it. Ported from
+    // `Shared/FavoritesCloudMerge.swift`.
+    val withoutStatus: MonitoredElevator
+        get() = copy(
+            isWorking = null,
+            lastCheckedEpochMillis = null,
+            lastUpdatedEpochMillis = null,
+            statusSinceEpochMillis = null,
+            stateExplanation = null,
+        )
+
     val lastChecked: Instant? get() = lastCheckedEpochMillis?.let(Instant::ofEpochMilli)
     val lastUpdated: Instant? get() = lastUpdatedEpochMillis?.let(Instant::ofEpochMilli)
     val statusSince: Instant? get() = statusSinceEpochMillis?.let(Instant::ofEpochMilli)

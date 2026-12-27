@@ -9,13 +9,22 @@ import com.a11yland.hissi.core.FavoritesOps
 import com.a11yland.hissi.core.FavoritesOrder
 import com.a11yland.hissi.core.FavoritesOrdering
 import com.a11yland.hissi.core.MonitoredElevator
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 // The only file Auto Backup keeps (res/xml/backup_rules.xml and
 // data_extraction_rules.xml name it as datastore/<name>.preferences_pb). A
 // rename must change those files too; a test asserts they agree.
 internal const val FAVORITES_DATASTORE_NAME = "favorites"
+
+// Written beside the app's data that is never backed up (noBackupFilesDir):
+// favorites without it came from a backup or another device.
+internal const val FAVORITES_LOCAL_MARKER = "favorites-local"
 
 private val Context.favoritesDataStore by preferencesDataStore(name = FAVORITES_DATASTORE_NAME)
 
@@ -31,7 +40,38 @@ class FavoritesRepository(private val context: Context) {
     private val brokenFirstAdoptedKey = booleanPreferencesKey("favoritesOrderBrokenFirstAdopted")
     private val json = Json { ignoreUnknownKeys = true }
 
+    // The stored records double as the status cache, so a backup carries the
+    // statuses of the day it was made. Restored favorites lose them before
+    // anything reads the list (app, widget, workers): a status from a backup
+    // must not look like one this device checked (FR4a, D3). The marker is
+    // missing after a restore, and once after an update from a version
+    // without it, where the next refresh fills the statuses in again.
+    private val localMarker = File(context.noBackupFilesDir, FAVORITES_LOCAL_MARKER)
+    private val adoptLock = Mutex()
+
+    @Volatile
+    private var adopted = false
+
+    private suspend fun adoptRestoredIfNeeded() {
+        if (adopted) return
+        adoptLock.withLock {
+            if (adopted) return
+            val isLocal = withContext(Dispatchers.IO) { localMarker.exists() }
+            if (!isLocal) {
+                context.favoritesDataStore.edit { preferences ->
+                    val stored = preferences[key]?.let { value ->
+                        runCatching { json.decodeFromString<List<MonitoredElevator>>(value) }.getOrNull()
+                    } ?: return@edit
+                    preferences[key] = json.encodeToString(stored.map { it.withoutStatus })
+                }
+                withContext(Dispatchers.IO) { runCatching { localMarker.createNewFile() } }
+            }
+            adopted = true
+        }
+    }
+
     suspend fun load(): List<MonitoredElevator> {
+        adoptRestoredIfNeeded()
         val stored = context.favoritesDataStore.data.first()[key] ?: return emptyList()
         return runCatching { json.decodeFromString<List<MonitoredElevator>>(stored) }
             .getOrDefault(emptyList())
@@ -50,6 +90,7 @@ class FavoritesRepository(private val context: Context) {
     // once. A manual order is the user's and stays; the former order remains
     // selectable in the sort menu.
     suspend fun adoptBrokenFirstDefaultIfNeeded() {
+        adoptRestoredIfNeeded()
         context.favoritesDataStore.edit { preferences ->
             if (preferences[brokenFirstAdoptedKey] == true) return@edit
             preferences[brokenFirstAdoptedKey] = true
@@ -116,6 +157,7 @@ class FavoritesRepository(private val context: Context) {
         order: FavoritesOrder? = null,
         transform: (List<MonitoredElevator>) -> List<MonitoredElevator>,
     ): List<MonitoredElevator> {
+        adoptRestoredIfNeeded()
         var result: List<MonitoredElevator> = emptyList()
         context.favoritesDataStore.edit { preferences ->
             val stored = preferences[key]?.let { value ->
