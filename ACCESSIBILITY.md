@@ -237,7 +237,8 @@ Unverified items are marked as such; please report what you find.
 - The past disruptions section of the detail screen (FR27) is not yet
   checked with TalkBack on a device: reading order (last on the screen, also
   in landscape), the heading, the summary and rows as single elements, and
-  the focus after "Alle anzeigen" (the button leaves the tree). 2.4.3, 4.1.2.
+  "Alle anzeigen" turning into "Weniger anzeigen" (the button keeps the
+  focus). 2.4.3, 4.1.2.
 - Focus indication relies on Material defaults; hardware-keyboard and Switch
   Access navigation have not been tested. 2.4.7, 2.4.11, 2.4.13.
 

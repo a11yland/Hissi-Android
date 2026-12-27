@@ -258,4 +258,5 @@
     </plurals>
     <string name="history_days_hours">%1$s %2$s</string>
     <string name="history_show_all">Alle anzeigen</string>
+    <string name="history_show_fewer">Weniger anzeigen</string>
 </resources>

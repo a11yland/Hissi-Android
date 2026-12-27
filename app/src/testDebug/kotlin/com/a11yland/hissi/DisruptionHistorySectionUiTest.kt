@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // The section alone, with a fixed history: the wording of the rows (German,
-// the test's locale), the reveal behind "Alle anzeigen", and the good case.
+// the test's locale), the reveal behind "Alle anzeigen" and back, and the good case.
 // The detail screen's own test is DetailUiTest.disruptionHistoryIsTheLastSectionAndAHeading.
 // Own compose rule, not HissiUiTest's: the section is composed directly.
 @RunWith(AndroidJUnit4::class)
@@ -101,9 +101,10 @@ class DisruptionHistorySectionUiTest {
         checkScreen()
     }
 
-    // Five rows show; "Alle anzeigen" (48 dp) reveals the rest and goes.
+    // Five rows show; "Alle anzeigen" (48 dp) reveals the rest and stays in
+    // place as "Weniger anzeigen", so the focus is not lost.
     @Test
-    fun showAllRevealsTheRest() {
+    fun showAllRevealsTheRestAndTurnsIntoShowFewer() {
         show(disruptions(7))
         val rows = hasText("Ab ", substring = true)
         assertEquals(5, compose.onAllNodes(rows).fetchSemanticsNodes().size)
@@ -112,11 +113,25 @@ class DisruptionHistorySectionUiTest {
         assertEquals(7, compose.onAllNodes(rows).fetchSemanticsNodes().size)
         compose.onAllNodes(hasText(showAll())).assertCountEquals(0)
         checkScreen()
+        compose.onNode(hasText(showFewer()) and hasRole(Role.Button))
+            .performClick()
+        assertEquals(5, compose.onAllNodes(rows).fetchSemanticsNodes().size)
+        compose.onNode(hasText(showAll()) and hasRole(Role.Button)).assertIsDisplayed()
+    }
+
+    // Up to five disruptions need no button.
+    @Test
+    fun fiveDisruptionsShowNoButton() {
+        show(disruptions(5))
+        compose.onAllNodes(hasText(showAll())).assertCountEquals(0)
+        compose.onAllNodes(hasText(showFewer())).assertCountEquals(0)
     }
 
     private fun title() = app.getString(R.string.history_title)
 
     private fun showAll() = app.getString(R.string.history_show_all)
+
+    private fun showFewer() = app.getString(R.string.history_show_fewer)
 
     @Test
     fun hiddenDrawsNothing() {

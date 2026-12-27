@@ -39,8 +39,10 @@ import java.time.format.DateTimeFormatter
 //
 // TalkBack: the title is a heading, the summary one element, each disruption
 // one element with its full sentence. The five newest show; the rest expand
-// in place behind "Alle anzeigen". The section is a traversal group read
-// last on the screen, also in landscape where it ends the fields column.
+// in place behind "Alle anzeigen", which then reads "Weniger anzeigen": the
+// button stays in the tree, so the focus stays on it (2.4.3). The section is
+// a traversal group read last on the screen, also in landscape where it ends
+// the fields column.
 //
 // Dates are the one exception to the app's relative times: "Ab 3. Dezember"
 // says when a disruption happened, "vor 3 Wochen" would not.
@@ -88,12 +90,16 @@ fun DisruptionHistorySection(display: DisruptionHistory.Display, modifier: Modif
                 for (disruption in shown) {
                     Text(disruptionText(disruption), style = MaterialTheme.typography.bodyMedium)
                 }
-                if (!showsAll && summary.count > INITIAL_COUNT) {
+                if (summary.count > INITIAL_COUNT) {
                     TextButton(
-                        onClick = { showsAll = true },
+                        onClick = { showsAll = !showsAll },
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Text(stringResource(R.string.history_show_all))
+                        Text(
+                            stringResource(
+                                if (showsAll) R.string.history_show_fewer else R.string.history_show_all,
+                            ),
+                        )
                     }
                 }
             }
