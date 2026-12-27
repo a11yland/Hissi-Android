@@ -12,6 +12,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.a11yland.hissi.alerts.DisruptionAlertsWorker
+import com.a11yland.hissi.core.AlertBaseline
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.RefreshInterval
 import java.io.File
@@ -31,9 +32,9 @@ class AlertsRepository(private val context: Context) {
     private val enabledKey = booleanPreferencesKey("alertsEnabled")
     private val json = Json { ignoreUnknownKeys = true }
 
-    // The favorites as of the last evaluation — what DisruptionAlert.transition
-    // diffs against. A plain JSON file rather than DataStore: the worker is
-    // its only writer, and a debuggable build can inspect and induce
+    // The state the last announced evaluation left — what StandingAlerts
+    // compares against (FR21a). A plain JSON file rather than DataStore: the
+    // worker is its only writer, and a debuggable build can inspect and induce
     // transitions via run-as (the DoD's induced-transition test).
     private val baselineFile = File(context.filesDir, "alert-baseline.json")
 
@@ -81,13 +82,19 @@ class AlertsRepository(private val context: Context) {
         }
     }
 
-    suspend fun baseline(): List<MonitoredElevator> = withContext(Dispatchers.IO) {
-        runCatching { json.decodeFromString<List<MonitoredElevator>>(baselineFile.readText()) }
-            .getOrDefault(emptyList())
+    // Null when there is none yet, or the file is unreadable: the next check
+    // then seeds silently. A file of an older build holds the favorites list
+    // itself; it is read as the state that list implies.
+    suspend fun baseline(): AlertBaseline? = withContext(Dispatchers.IO) {
+        runCatching {
+            val text = baselineFile.readText()
+            runCatching { json.decodeFromString<AlertBaseline>(text) }
+                .getOrElse { AlertBaseline.of(json.decodeFromString<List<MonitoredElevator>>(text)) }
+        }.getOrNull()
     }
 
-    suspend fun saveBaseline(elevators: List<MonitoredElevator>) = withContext(Dispatchers.IO) {
-        runCatching { baselineFile.writeText(json.encodeToString(elevators)) }
+    suspend fun saveBaseline(baseline: AlertBaseline) = withContext(Dispatchers.IO) {
+        runCatching { baselineFile.writeText(json.encodeToString(baseline)) }
         Unit
     }
 

@@ -4,14 +4,16 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.a11yland.hissi.HissiApplication
-import com.a11yland.hissi.core.DisruptionAlert
+import com.a11yland.hissi.core.StandingAlerts
 import com.a11yland.hissi.data.FavoritesRefresher
+import java.time.Instant
 
 // The periodic evaluation behind the disruption alerts: refresh all favorites
-// over the shared path, compare against the last evaluation's baseline, alert
-// on real transitions only (DisruptionAlert rules), remember the new
-// baseline. The Android counterpart of the iOS Live Activity's update ride on
-// the background task — permanent instead of per-trip (docs/android-plan.md).
+// over the shared path, compare against the last announced baseline, alert
+// on real transitions only (StandingAlerts rules, quiet in the service break,
+// FR21a), remember the new baseline. The Android counterpart of the iOS Live
+// Activity's update ride on the background task — permanent instead of
+// per-trip (docs/android-plan.md).
 class DisruptionAlertsWorker(
     appContext: Context,
     params: WorkerParameters,
@@ -23,19 +25,18 @@ class DisruptionAlertsWorker(
         // run already in flight when the toggle flips.
         if (!alerts.isEnabled()) return Result.success()
 
-        val previous = alerts.baseline()
+        val baseline = alerts.baseline()
         val refreshed = runCatching { FavoritesRefresher.refreshAll(container) }
             .getOrNull() ?: return Result.retry()
         // The refresh happened either way — the widget may as well show it
         // (mirrors the iOS background task's fan-out).
         container.reloadWidgets()
 
-        DisruptionAlert.transition(previous, refreshed.elevators)?.let {
-            AlertNotifications.post(applicationContext, it)
-        }
-        // Baseline advances even without an alert: the diff is against the
-        // last evaluation, and a standing disruption must stay "standing".
-        alerts.saveBaseline(refreshed.elevators)
+        // The service break is evaluated too, but silently and without moving
+        // the baseline (StandingAlerts); a null baseline is kept as it is.
+        val evaluation = StandingAlerts.evaluate(baseline, refreshed.elevators, Instant.now())
+        evaluation.alert?.let { AlertNotifications.post(applicationContext, it) }
+        evaluation.baseline?.let { alerts.saveBaseline(it) }
         return Result.success()
     }
 

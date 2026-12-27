@@ -10,7 +10,8 @@ package com.a11yland.hissi.core
 // re-announcement of a standing disruption on every evaluation.
 sealed interface DisruptionAlert {
     data class Broke(val station: String, val count: Int) : DisruptionAlert
-    data class Repaired(val station: String) : DisruptionAlert
+    // `count` as Broke: the elevators repaired in the same check.
+    data class Repaired(val station: String, val count: Int) : DisruptionAlert
 
     companion object {
         // Compared per elevator id, not by counts: one elevator breaking
@@ -36,7 +37,7 @@ sealed interface DisruptionAlert {
             newlyBroken.firstOrNull()?.let { return Broke(it.stationName, newlyBroken.size) }
 
             val repaired = current.filter { it.isWorking == true && it.id in brokenBefore }
-            repaired.firstOrNull()?.let { return Repaired(it.stationName) }
+            repaired.firstOrNull()?.let { return Repaired(it.stationName, repaired.size) }
             return null
         }
     }
@@ -46,12 +47,15 @@ sealed interface DisruptionAlert {
     val title: String
         get() = when (this) {
             is Broke -> "Aufzug außer Betrieb"
-            is Repaired -> "Aufzug wieder in Betrieb"
+            is Repaired -> "Aufzug läuft wieder"
         }
 
     val body: String
         get() = when (this) {
-            is Broke -> if (count > 1) "$station und ${count - 1} weitere" else station
-            is Repaired -> station
+            is Broke -> withOthers(station, count)
+            is Repaired -> withOthers(station, count)
         }
 }
+
+private fun withOthers(station: String, count: Int): String =
+    if (count > 1) "$station und ${count - 1} weitere" else station
