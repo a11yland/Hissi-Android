@@ -179,6 +179,7 @@
     <string name="live_status_channel">Live status</string>
     <string name="live_status_checked">As of %1$s</string>
     <string name="live_status_checked_outdated">As of %1$s, possibly outdated</string>
+    <string name="live_status_title_outdated">Possibly outdated: %1$s</string>
     <string name="live_status_never_checked">Data age unknown, possibly outdated</string>
     <string name="live_status_ends_at">Ends at %1$s</string>
     <string name="live_status_ends_when_repaired">Ends once everything runs again, at %1$s at the latest</string>

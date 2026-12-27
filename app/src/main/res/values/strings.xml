@@ -185,6 +185,7 @@
     <string name="live_status_channel">Live-Status</string>
     <string name="live_status_checked">Stand %1$s</string>
     <string name="live_status_checked_outdated">Stand %1$s, möglicherweise veraltet</string>
+    <string name="live_status_title_outdated">Möglicherweise veraltet: %1$s</string>
     <string name="live_status_never_checked">Stand unbekannt, möglicherweise veraltet</string>
     <string name="live_status_ends_at">Endet um %1$s</string>
     <string name="live_status_ends_when_repaired">Endet, sobald alles wieder läuft, spätestens um %1$s</string>

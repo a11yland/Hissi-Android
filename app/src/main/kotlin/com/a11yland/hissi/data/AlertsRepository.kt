@@ -22,6 +22,8 @@ import java.nio.file.StandardCopyOption
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
@@ -36,10 +38,13 @@ class AlertsRepository(private val context: Context) {
     private val json = Json { ignoreUnknownKeys = true }
 
     // The state the last announced evaluation left — what StandingAlerts
-    // compares against (FR21a). A plain JSON file rather than DataStore: the
-    // worker is its only writer, and a debuggable build can inspect and induce
-    // transitions via run-as (the DoD's induced-transition test).
+    // compares against (FR21a). A plain JSON file rather than DataStore: a
+    // debuggable build can inspect and induce transitions via run-as (the
+    // DoD's induced-transition test). Two workers write it, the standing
+    // alerts' and the live status', and both wait for the network, so they
+    // often run together: every read-decide-write goes through `baselineLock`.
     private val baselineFile = File(context.filesDir, "alert-baseline.json")
+    private val baselineLock = Mutex()
 
     suspend fun isEnabled(): Boolean =
         context.alertsDataStore.data.first()[enabledKey] ?: false
@@ -117,12 +122,20 @@ class AlertsRepository(private val context: Context) {
 
     // A change the live status already announced (LiveStatusWorker): it moves
     // the baseline, also in the service break, so it is not announced twice.
-    suspend fun markAnnounced(elevators: List<MonitoredElevator>) {
-        saveBaseline(StandingAlerts.advance(baseline(), elevators).baseline ?: return)
+    suspend fun markAnnounced(elevators: List<MonitoredElevator>) = withBaseline { baseline ->
+        StandingAlerts.advance(baseline, elevators).baseline?.let { saveBaseline(it) }
+        Unit
     }
 
-    private suspend fun clearBaseline() = withContext(Dispatchers.IO) {
-        baselineFile.delete()
-        Unit
+    // One check at a time: `block` gets the baseline, decides, announces and
+    // saves (saveBaseline) while no other check can read or write it.
+    suspend fun <T> withBaseline(block: suspend (AlertBaseline?) -> T): T =
+        baselineLock.withLock { block(baseline()) }
+
+    private suspend fun clearBaseline() = baselineLock.withLock {
+        withContext(Dispatchers.IO) {
+            baselineFile.delete()
+            Unit
+        }
     }
 }

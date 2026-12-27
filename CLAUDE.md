@@ -162,8 +162,13 @@ comments in the catalog before bumping anything.
     service); `LiveStatusNotifications` posts the ongoing notification (Live
     Update from Android 16, removed by Android at the end time) and sets the
     alarm that redraws it as "möglicherweise veraltet"; `LiveStatusReceiver`
-    takes the stop action and that alarm. While it runs the standing alerts
-    stay silent, so a change is announced once. Behind the bell
+    takes the stop action and that alarm; once a check is overdue the title
+    carries the marker too ("Möglicherweise veraltet: …"), because a chip or
+    lock screen may show nothing else. A failed check is retried three times,
+    then the 15-minute rhythm takes over. While it runs the standing alerts
+    stay silent, so a change is announced once; both workers move the alert
+    baseline, one check at a time (`AlertsRepository.withBaseline`), and it is
+    written atomically. Behind the bell
     (`AlertsSheet`): the cards "Dauerhaft" and "Für die Fahrt (Live-Status)"
     (`ui/LiveStatusSection.kt`); the bell has three states (FR28). The hints under the
     alerts toggle (`ui/AlertsSection.kt`) follow `AlertsHint` in `:core`;

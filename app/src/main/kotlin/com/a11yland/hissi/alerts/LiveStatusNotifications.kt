@@ -50,7 +50,7 @@ object LiveStatusNotifications {
         val stop = stopIntent(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle(liveStatusTitle(resources, state.summary))
+            .setContentTitle(liveStatusTitle(resources, state.summary, phase))
             .setContentText(checked)
             .setStyle(
                 NotificationCompat.BigTextStyle()
@@ -131,12 +131,22 @@ object LiveStatusNotifications {
 // The texts over string resources, apart from the notification so a test can
 // read them. `time` formats a moment as the device shows times.
 
-internal fun liveStatusTitle(resources: Resources, summary: ElevatorSummary): String = when (summary.verdict) {
-    ElevatorSummary.Verdict.NoFavorites -> resources.getString(R.string.no_favorites_title)
-    ElevatorSummary.Verdict.Broken -> resources.getString(R.string.summary_broken, summary.brokenCount)
-    ElevatorSummary.Verdict.Unknown -> resources.getString(R.string.summary_unknown, summary.unknownCount)
-    ElevatorSummary.Verdict.AllWorking -> resources.getString(R.string.all_working)
-    ElevatorSummary.Verdict.AwaitingSync -> resources.getString(R.string.status_unknown)
+// The title is often all that shows (status bar chip, lock screen, always-on
+// display), so once a check is overdue it says so itself, in front, where a
+// cut-off title keeps it: an old "Alle in Betrieb" never stands alone (FR21b).
+internal fun liveStatusTitle(resources: Resources, summary: ElevatorSummary, phase: LiveStatusPhase): String {
+    val status = when (summary.verdict) {
+        ElevatorSummary.Verdict.NoFavorites -> resources.getString(R.string.no_favorites_title)
+        ElevatorSummary.Verdict.Broken -> resources.getString(R.string.summary_broken, summary.brokenCount)
+        ElevatorSummary.Verdict.Unknown -> resources.getString(R.string.summary_unknown, summary.unknownCount)
+        ElevatorSummary.Verdict.AllWorking -> resources.getString(R.string.all_working)
+        ElevatorSummary.Verdict.AwaitingSync -> resources.getString(R.string.status_unknown)
+    }
+    return if (phase == LiveStatusPhase.OUTDATED) {
+        resources.getString(R.string.live_status_title_outdated, status)
+    } else {
+        status
+    }
 }
 
 // Always names the check time, never a bare status (FR21b): "Stand 14:32",

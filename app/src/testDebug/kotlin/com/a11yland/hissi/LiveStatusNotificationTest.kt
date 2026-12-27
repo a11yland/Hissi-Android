@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.a11yland.hissi.alerts.LiveStatusNotifications
 import com.a11yland.hissi.alerts.liveStatusCheckLine
 import com.a11yland.hissi.alerts.liveStatusText
+import com.a11yland.hissi.alerts.liveStatusTitle
 import com.a11yland.hissi.core.LiveStatusMode
 import com.a11yland.hissi.core.LiveStatusPhase
 import com.a11yland.hissi.core.LiveStatusSession
@@ -64,6 +65,29 @@ class LiveStatusNotificationTest {
         assertEquals(
             "Stand 14:32, möglicherweise veraltet",
             liveStatusCheckLine(context.resources, state, LiveStatusPhase.OUTDATED, time),
+        )
+    }
+
+    // The title is all a status bar chip or a lock screen may show: an old
+    // "Alle in Betrieb" must not stand there without the marker.
+    @Test
+    fun anOverdueCheckMarksTheTitleToo() {
+        val allWorking = LiveStatusState.of(listOf(elevator("a", true), elevator("b", true)))
+        assertEquals(
+            "Alle in Betrieb",
+            liveStatusTitle(context.resources, allWorking.summary, LiveStatusPhase.LIVE),
+        )
+        assertEquals(
+            "Möglicherweise veraltet: Alle in Betrieb",
+            liveStatusTitle(context.resources, allWorking.summary, LiveStatusPhase.OUTDATED),
+        )
+
+        LiveStatusNotifications.post(context, session, allWorking, LiveStatusPhase.OUTDATED, nowEpochMillis = start)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val notification = shadowOf(manager).getNotification(LiveStatusNotifications.NOTIFICATION_ID)
+        assertEquals(
+            "Möglicherweise veraltet: Alle in Betrieb",
+            notification.extras.getString(NotificationCompat.EXTRA_TITLE),
         )
     }
 

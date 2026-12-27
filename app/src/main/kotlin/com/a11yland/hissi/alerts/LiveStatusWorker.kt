@@ -27,7 +27,7 @@ class LiveStatusWorker(
             // Nothing new to show, but the end time may have come and the
             // status may be overdue by now.
             live.present(container.favorites.load())
-            return Result.retry()
+            return afterFailure(runAttemptCount)
         }
         container.reloadWidgets()
 
@@ -45,5 +45,15 @@ class LiveStatusWorker(
 
     companion object {
         const val UNIQUE_NAME = "live-status"
+
+        // A failed check is retried soon, but only a few times: WorkManager
+        // doubles the wait with every retry (30 s, 1 min, 2 min, up to
+        // hours), and a retrying run holds back the next regular one. After
+        // these the run ends, so the next check comes with the 15-minute
+        // rhythm again instead of ever later during a long outage.
+        internal const val MAX_RETRIES = 3
+
+        internal fun afterFailure(runAttemptCount: Int): Result =
+            if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()
     }
 }
