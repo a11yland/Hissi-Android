@@ -91,10 +91,14 @@ fun ElevatorDetailScreen(
     // while loading, offline or after a failed request: the section is then
     // left out, with no error and no spinner (iOS ElevatorDetailView).
     val container = (context.applicationContext as HissiApplication).container
-    var history by remember(elevator.id) { mutableStateOf<DisruptionHistory.Display?>(null) }
+    var historySpans by remember(elevator.id) { mutableStateOf<List<DisruptionHistory.Span>?>(null) }
     LaunchedEffect(elevator.id) {
-        history = container.disruptionHistory.spans(elevator.id)
-            ?.let { DisruptionHistory.evaluate(it, Instant.now()) }
+        historySpans = container.disruptionHistory.spans(elevator.id)
+    }
+    // Derived: the rules read the current status, which a refresh may change
+    // while the screen is open.
+    val history = remember(historySpans, elevator.isWorking) {
+        historySpans?.let { DisruptionHistory.evaluate(it, elevator.isWorking, Instant.now()) }
     }
 
     Scaffold(

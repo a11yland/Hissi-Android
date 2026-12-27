@@ -17,7 +17,14 @@ class DisruptionHistoryTest {
     private data class Fixture(val cases: List<Case>)
 
     @Serializable
-    private data class Case(val name: String, val now: String, val spans: List<SpanCase>, val expected: ExpectedCase)
+    private data class Case(
+        val name: String,
+        val now: String,
+        // The elevator's current status; absent when the case does not say.
+        val isWorking: Boolean? = null,
+        val spans: List<SpanCase>,
+        val expected: ExpectedCase,
+    )
 
     @Serializable
     private data class SpanCase(val status: String, val start: String, val end: String? = null)
@@ -50,7 +57,7 @@ class DisruptionHistoryTest {
     fun evaluatesEveryFixtureCase() {
         assertTrue(fixture.cases.isNotEmpty())
         for (case in fixture.cases) {
-            val result = DisruptionHistory.evaluate(spans(case.spans), instant(case.now))
+            val result = DisruptionHistory.evaluate(spans(case.spans), case.isWorking, instant(case.now))
             val expected = case.expected
             when (expected.shown) {
                 "nothing" -> assertEquals(DisruptionHistory.Display.Hidden, result, case.name)
