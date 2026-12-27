@@ -35,6 +35,9 @@ class DisruptionAlertsWorker(
         // The service break is evaluated too, but silently and without moving
         // the baseline (StandingAlerts); a null baseline is kept as it is.
         val evaluation = StandingAlerts.evaluate(baseline, refreshed.elevators, Instant.now())
+        // Turned off while the refresh ran: the baseline is gone and stays
+        // gone, so turning the alerts on again starts silent.
+        if (!alerts.isEnabled()) return Result.success()
         evaluation.alert?.let { AlertNotifications.post(applicationContext, it) }
         evaluation.baseline?.let { alerts.saveBaseline(it) }
         return Result.success()
