@@ -101,7 +101,9 @@ comments in the catalog before bumping anything.
   and widget and for "Datenstand"/"Geprüft" alike), search (`SearchGrouping`, `SearchHighlight`,
   `StationAliases` — Hbf/Hauptbahnhof, Bhf/Bf/Bahnhof —,
   `TransitClassification`), `NearbyStations`, `DisruptionAlert` transition
-  rules, `StatusExpiry` (FR14a: the widget presents a status without a
+  rules, `ServiceBreak` (the nights to Monday through Friday, 00:00 to 05:00
+  Europe/Berlin — one definition for the alerts, FR21a, and the disruption
+  history, FR27), `StatusExpiry` (FR14a: the widget presents a status without a
   successful check for four refresh intervals as unknown), `AlertsHint` and
   `OemFamily` (Android only: which hint the alerts section shows, and the
   vendors whose autostart managers drop the job), `FeedbackLinks` (the
