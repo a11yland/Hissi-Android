@@ -232,4 +232,10 @@
     <string name="whats_new_1_7_undo_detail">If you removed a favorite by mistake, “Undo” brings it back.</string>
     <string name="whats_new_1_7_barrier_title">Report a barrier</string>
     <string name="whats_new_1_7_barrier_detail">Under “About Hissi” you report problems directly to us, on GitHub or by e-mail.</string>
+    <string name="whats_new_1_8_live_title">Live status for your trip</string>
+    <string name="whats_new_1_8_live_detail">Behind the bell you start a live status for your trip. Disruption alerts stay silent in the nights to Monday through Friday from 0 to 5 o’clock.</string>
+    <string name="whats_new_1_8_history_title">How reliable is an elevator?</string>
+    <string name="whats_new_1_8_history_detail">The detail view shows how often an elevator was out of service in the last 90 days, and for how long.</string>
+    <string name="whats_new_1_8_rating_title">Rating in the Play Store</string>
+    <string name="whats_new_1_8_rating_detail">Under “About Hissi” you now find “Rate Hissi”. A rating helps others find the app.</string>
 </resources>

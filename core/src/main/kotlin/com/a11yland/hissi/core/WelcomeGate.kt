@@ -15,7 +15,7 @@ object WelcomeGate {
     // entry is compared with `versionName` as a string: up to 1.6 the names
     // had two parts, from 1.7.0 on three, like on iOS. The release workflow
     // refuses a version that only differs from an entry by a trailing ".0".
-    val curatedVersions: Set<String> = setOf("1.3", "1.4", "1.5", "1.6", "1.7.0")
+    val curatedVersions: Set<String> = setOf("1.3", "1.4", "1.5", "1.6", "1.7.0", "1.8.0")
 
     fun sheet(
         hasSeenWelcome: Boolean,

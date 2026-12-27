@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Widgets
@@ -135,6 +136,14 @@ internal fun WhatsNewContent(version: String) {
                 FeatureRow(Icons.Filled.SwapVert, R.string.whats_new_1_7_reorder_title, R.string.whats_new_1_7_reorder_detail)
                 FeatureRow(Icons.AutoMirrored.Filled.Undo, R.string.whats_new_1_7_undo_title, R.string.whats_new_1_7_undo_detail)
                 FeatureRow(Icons.Filled.Feedback, R.string.whats_new_1_7_barrier_title, R.string.whats_new_1_7_barrier_detail)
+            }
+            "1.8.0" -> {
+                // What the bell gained first, then the detail, the rating
+                // last. Each row names a feature of its own PR and goes if
+                // that feature does not make the release (a11yland/Hissi#42).
+                FeatureRow(Icons.Filled.Notifications, R.string.whats_new_1_8_live_title, R.string.whats_new_1_8_live_detail)
+                FeatureRow(Icons.Filled.History, R.string.whats_new_1_8_history_title, R.string.whats_new_1_8_history_detail)
+                FeatureRow(Icons.Filled.Star, R.string.whats_new_1_8_rating_title, R.string.whats_new_1_8_rating_detail)
             }
             else -> Unit
         }
