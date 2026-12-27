@@ -50,7 +50,7 @@ tested in `SemanticsChecksTest`). `:app`'s only instrumented tests are
 the Play screenshots (`app/src/androidTest/…/ScreenshotTests.kt`, one test per motif —
 favorites dark, search, favorites light, welcome). They run in **demo mode**
 (`data/DemoMode.kt`, debug builds only, switched on by the tests: catalog and
-status requests answer from `DemoFixtures` in `:core` — the bundled seed with
+status and history requests answer from `DemoFixtures` in `:core` — the bundled seed with
 fixed statuses, the same picks as iOS — and the tests store the demo
 favorites and onboarding state before each launch). `scripts/screenshots.sh`
 installs app and tests, sets the SystemUI demo status bar (9:41), clears the
@@ -103,7 +103,10 @@ comments in the catalog before bumping anything.
   `TransitClassification`), `NearbyStations`, `DisruptionAlert` transition
   rules, `ServiceBreak` (the nights to Monday through Friday, 00:00 to 05:00
   Europe/Berlin — one definition for the alerts, FR21a, and the disruption
-  history, FR27), `StatusExpiry` (FR14a: the widget presents a status without a
+  history, FR27), `DisruptionHistory` (FR27: the past disruptions of the last 90 days, the
+  iOS rules, pure; `DisruptionHistoryStore`, the 30-minute cache;
+  `TransitApi.fetchStatusHistory` and `AccessibilityCloudClient.parseStatusHistory`),
+  `StatusExpiry` (FR14a: the widget presents a status without a
   successful check for four refresh intervals as unknown), `AlertsHint` and
   `OemFamily` (Android only: which hint the alerts section shows, and the
   vendors whose autostart managers drop the job), `FeedbackLinks` (the
@@ -142,7 +145,11 @@ comments in the catalog before bumping anything.
     right away). Back from it lands on the nearby list with the same rows
     (`NearbyListState`, held by `ContentScreen`) and without the keyboard. A
     station with several networks is titled by its name alone
-    (`StationGroup.titleNetworks`, FR2). ViewModels: `MonitorViewModel` (favorites, refresh,
+    (`StationGroup.titleNetworks`, FR2). The detail ends with the past
+    disruptions (`ui/DisruptionHistorySection.kt`, FR27; requested once per
+    elevator through `AppContainer.disruptionHistory`, absent while loading,
+    offline or after a failure). Durations come from `DisruptionHistory.parts`;
+    dates are the one absolute time in the app. ViewModels: `MonitorViewModel` (favorites, refresh,
     order, alerts, onboarding) and `SearchViewModel` (two-phase search: instant
     from cached catalog or bundled seed, then live statuses). Map and Street
     View snippets use maps-compose in lite/display-only mode and hand off to

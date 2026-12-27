@@ -46,6 +46,17 @@ class DetailUiTest : HissiUiTest() {
         waitFor(hasText(string(R.string.title_favorites)) and isHeading())
     }
 
+    // The past disruptions (FR27) are the last section on the detail, a
+    // heading, and the demo history answers for every favorite.
+    @Test
+    fun disruptionHistoryIsTheLastSectionAndAHeading() = launch(favorites = true) {
+        waitForFavorites()
+        compose.onAllNodes(isElevatorRow()).onFirst().performClick()
+        waitFor(isHeading() and hasText(string(R.string.history_title)))
+        waitFor(hasText("90 Tagen", substring = true))
+        checkScreen()
+    }
+
     @Test
     fun talkBackReadsBackStationStarStatus() = assertReadingOrder()
 

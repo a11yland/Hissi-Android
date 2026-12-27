@@ -13,6 +13,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import java.time.Instant
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -140,6 +141,34 @@ class TransitApi(
         )
     }
 
+    // The elevator's past disruptions for the detail's history (FR27,
+    // ported from fetchStatusHistory in the iOS client): out-of-service and
+    // unknown spans that can count in the last 90 days, one page of 500,
+    // newest first. Ended spans come too — the catalog lists take only the
+    // active ones — hence a request of its own for this one elevator. null on
+    // any failure, and for an id that is not numeric (a favorite from before
+    // the migration has no history). The rules are DisruptionHistory's.
+    suspend fun fetchStatusHistory(
+        elevatorId: String,
+        now: Instant = Instant.now(),
+    ): List<DisruptionHistory.Span>? {
+        if (elevatorId.toIntOrNull() == null) return null
+        val windowStart = DateTimeFormatter.ISO_INSTANT.format(
+            now.minus(DisruptionHistory.window).truncatedTo(ChronoUnit.SECONDS),
+        )
+        val query = select(listOf("operational_status"), listOf("start_date"), listOf("end_date")) + listOf(
+            "where[elevator][equals]" to elevatorId,
+            "where[operational_status][in]" to "out_of_service,unknown",
+            // No end on record, or one later than the window's start.
+            "where[or][0][end_date][exists]" to "false",
+            "where[or][1][end_date][greater_than]" to windowStart,
+            "sort" to "-start_date",
+        )
+        val data = fetchPage(STATUS_SPANS, extraQuery = query, page = 1, timeoutMillis = null, limit = 500)
+            ?: return null
+        return AccessibilityCloudClient.parseStatusHistory(data)
+    }
+
     // Resolve specific elevators in one request instead of building the full
     // catalog: where[id][in] narrows to the requested ids, depth=1 resolves
     // current_status_span inline, populate[] trims the span to the fields the
@@ -261,6 +290,7 @@ class TransitApi(
         page: Int,
         depth: Int = 0,
         timeoutMillis: Long?,
+        limit: Int = AccessibilityCloudClient.PAGE_SIZE,
     ): String? = try {
         val response = client.get("$HOST$ROOT/$resource") {
             // Lists stay flat (relations = numeric ids, upstream guidance);
@@ -273,7 +303,7 @@ class TransitApi(
             parameter("trash", "false")
             parameter("locale", AccessibilityCloudClient.requestLocale(appLocalization()))
             parameter("fallback-locale", "de")
-            parameter("limit", AccessibilityCloudClient.PAGE_SIZE.toString())
+            parameter("limit", limit.toString())
             parameter("page", page.toString())
             for ((name, value) in extraQuery) parameter(name, value)
             bearerAuth(token)
