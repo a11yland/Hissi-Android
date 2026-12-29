@@ -7,6 +7,7 @@ import com.a11yland.hissi.core.AccessibilityCloudClient
 import com.a11yland.hissi.core.AppUserAgent
 import com.a11yland.hissi.core.CatalogCache
 import com.a11yland.hissi.core.DemoFixtures
+import com.a11yland.hissi.core.DisruptionHistoryStore
 import com.a11yland.hissi.core.PageCountStore
 import com.a11yland.hissi.core.SeedCatalog
 import com.a11yland.hissi.core.StatusSources
@@ -48,6 +49,21 @@ class AppContainer(private val context: Context) {
             appLocalization = { Locale.getDefault().toLanguageTag() },
             userAgent = AppUserAgent.make(BuildConfig.VERSION_NAME),
             logger = { android.util.Log.w("HissiApi", it) },
+        )
+    }
+
+    // Past disruptions of the detail screen (FR27), cached per elevator for the
+    // refresh interval. Demo mode answers from the demo catalog, like the
+    // catalog itself.
+    val disruptionHistory: DisruptionHistoryStore by lazy {
+        DisruptionHistoryStore(
+            fetch = { elevatorId, now ->
+                if (DemoMode.isActive) {
+                    DemoFixtures.statusHistory(elevatorId, demoCatalog(), now)
+                } else {
+                    api.fetchStatusHistory(elevatorId, now)
+                }
+            },
         )
     }
 

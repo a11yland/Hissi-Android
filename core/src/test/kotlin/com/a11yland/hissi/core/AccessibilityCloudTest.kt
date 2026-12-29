@@ -536,3 +536,28 @@ class ApplyTest {
         assertEquals("fasta-42", result.elevatorId)
     }
 }
+
+// The disruption history response (FR27), ported from the iOS parser tests.
+class ParseStatusHistoryTest {
+    @Test
+    fun parsesTheHistoryResponse() {
+        val parsed = assertNotNull(AccessibilityCloudClient.parseStatusHistory(fixtureData("status_spans_history")))
+        // The operational span and the one without a start are left out.
+        assertEquals(3, parsed.size)
+        assertEquals(DisruptionHistory.Status.OUT_OF_SERVICE, parsed[0].status)
+        assertNotNull(parsed[0].end)
+        assertEquals(DisruptionHistory.Status.OUT_OF_SERVICE, parsed[1].status)
+        assertNull(parsed[1].end)
+        assertEquals(DisruptionHistory.Status.UNKNOWN, parsed[2].status)
+    }
+
+    @Test
+    fun anEmptyListHasNoSpans() {
+        assertEquals(emptyList(), AccessibilityCloudClient.parseStatusHistory("""{"docs":[],"hasNextPage":false}"""))
+    }
+
+    @Test
+    fun aBodyThatIsNoListIsAFailure() {
+        assertNull(AccessibilityCloudClient.parseStatusHistory("nicht json"))
+    }
+}

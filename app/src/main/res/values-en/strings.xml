@@ -158,7 +158,7 @@
     <string name="nearby_open_settings">Open Settings</string>
 
     <string name="alerts_title">Disruption alerts</string>
-    <string name="alerts_hint">Notifies you when a favorite goes out of service or is back – checked about every 30 minutes.</string>
+    <string name="alerts_hint">Notifies you when a favorite goes out of service or is back – checked about every 30 minutes. On the nights to Monday through Friday it stays quiet from 0 to 5 a.m.</string>
     <string name="alerts_denied">Notifications are off – allow them in Settings.</string>
     <string name="alerts_battery_hint">For alerts to arrive reliably, exempt Hissi from battery optimization.</string>
     <string name="alerts_battery_open">Open battery settings</string>
@@ -168,7 +168,7 @@
     <string name="alerts_oem_open">Open App info</string>
     <string name="alerts_oem_hide">Hide</string>
     <string name="alert_broke_title">Elevator out of service</string>
-    <string name="alert_repaired_title">Elevator back in service</string>
+    <string name="alert_repaired_title">Elevator working again</string>
     <string name="alert_and_more">%1$s and %2$d more</string>
 
     <string name="widget_name">Elevator status</string>
@@ -234,4 +234,25 @@
     <string name="whats_new_1_7_undo_detail">If you removed a favorite by mistake, “Undo” brings it back.</string>
     <string name="whats_new_1_7_barrier_title">Report a barrier</string>
     <string name="whats_new_1_7_barrier_detail">Under “About Hissi” you report problems directly to us, on GitHub or by e-mail.</string>
+
+    <!-- FR27, a11yland/Hissi#39: past disruptions in the elevator detail, same sentences as iOS. -->
+    <string name="history_title">Past disruptions</string>
+    <plurals name="history_summary">
+        <item quantity="one">%1$d disruption in 90 days, %2$s in total</item>
+        <item quantity="other">%1$d disruptions in 90 days, %2$s in total</item>
+    </plurals>
+    <string name="history_clear">No disruption reported in 90 days</string>
+    <string name="history_row_ended">From %1$s, %2$s</string>
+    <string name="history_row_running">Since %1$s, ongoing</string>
+    <plurals name="history_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="history_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <string name="history_days_hours">%1$s %2$s</string>
+    <string name="history_show_all">Show all</string>
+    <string name="history_show_fewer">Show fewer</string>
 </resources>

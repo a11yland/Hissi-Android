@@ -55,6 +55,8 @@ What the code already does:
   `ui/RecentsContent.kt`). After the back arrow, system back or the nearby
   button switched the screen, the new screen's headline gets the focus: the
   tapped control is gone by then (`headlineFocus`, 2.4.3).
+  Opened through the printed QR code (`https://hissi.app/app`), the app puts
+  the focus into the empty search field, whose label then says where one is.
 - **No drag-only interaction.** Favorites can be reordered by long-press
   drag; "Reihenfolge ändern" in the sort menu shows up/down arrow buttons in
   every row (single tap, reachable by keyboard; "Fertig" ends it, the star is
@@ -220,6 +222,8 @@ Unverified items are marked as such; please report what you find.
   focus back (`ui/ContentScreen.kt` `FavoritesContent`). Whether TalkBack
   follows that focus in touch mode is unverified on a device. Back from a
   search result, focus is not restored. 2.4.3.
+- The service-break sentence added to the alerts hint (FR21a) is read as
+  part of the switch's name; it is not checked with TalkBack on a device.
 
 - The Play In-App Review dialog is Google's UI and shows at Google's
   discretion; whether TalkBack and Switch Access handle it is unverified on a
@@ -242,6 +246,11 @@ Unverified items are marked as such; please report what you find.
   in "Reihenfolge ändern" is moved programmatically; whether TalkBack
   follows it in touch mode, and in which order it speaks the announcement,
   the focused row and the snackbar, is unverified on a device. 2.4.3, 4.1.3.
+- The past disruptions section of the detail screen (FR27) is not yet
+  checked with TalkBack on a device: reading order (last on the screen, also
+  in landscape), the heading, the summary and rows as single elements, and
+  "Alle anzeigen" turning into "Weniger anzeigen" (the button keeps the
+  focus). 2.4.3, 4.1.2.
 - Focus indication relies on Material defaults; hardware-keyboard and Switch
   Access navigation have not been tested. 2.4.7, 2.4.11, 2.4.13.
 
@@ -250,6 +259,9 @@ Unverified items are marked as such; please report what you find.
 - The fixes for large font and display sizes (chips, detail headline, map
   capsules, two-line widget texts) are not yet verified on a device at the
   largest settings in portrait and landscape. 1.4.4, 1.4.10.
+- The past disruptions section (FR27) is not yet verified on a device at the
+  largest font and display sizes, portrait and landscape: the long rows and
+  "Alle anzeigen" (48 dp) must wrap, not clip. 1.4.4, 1.4.10.
 
 **Process**
 
