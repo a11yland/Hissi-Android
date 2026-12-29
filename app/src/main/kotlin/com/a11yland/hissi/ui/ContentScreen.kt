@@ -147,6 +147,8 @@ fun ContentScreen(
     // Incremented by the activity for every launch intent that asks for the
     // nearby screen (the nearby launcher shortcut); 0 means none.
     nearbyRequests: Int = 0,
+    // The same for the station search (the printed QR code, AppLink).
+    searchRequests: Int = 0,
     monitor: MonitorViewModel = viewModel(factory = MonitorViewModel.Factory),
     search: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
 ) {
@@ -258,6 +260,32 @@ fun ContentScreen(
         } else {
             showNearby()
         }
+    }
+    var showsAbout by rememberSaveable { mutableStateOf(false) }
+    var showsAlerts by rememberSaveable { mutableStateOf(false) }
+    // The printed QR code: an empty search with the field open, like the iOS
+    // showSearch(). Whatever covers the search gives way. The field takes the
+    // focus once it is on screen again, and not below the welcome sheet.
+    var searchFocusPending by remember { mutableStateOf(false) }
+    LaunchedEffect(searchRequests) {
+        if (searchRequests == 0) return@LaunchedEffect
+        showsAbout = false
+        showsAlerts = false
+        selected = null
+        search.closeStation()
+        query = ""
+        nearbyShown = false
+        headlineFocusPending = false
+        searchFocusPending = true
+    }
+    LaunchedEffect(searchFocusPending, selected, station, pendingOnboarding) {
+        if (!searchFocusPending || selected != null || station != null || pendingOnboarding != null) {
+            return@LaunchedEffect
+        }
+        withFrameNanos {}
+        runCatching { searchFocus.requestFocus() }
+        keyboard?.show()
+        searchFocusPending = false
     }
 
     val mode = when {
@@ -404,14 +432,12 @@ fun ContentScreen(
             }
 
             // "Über Hissi" behind the app bar logo, like the iOS toolbar logo.
-            var showsAbout by rememberSaveable { mutableStateOf(false) }
             if (showsAbout) {
                 AboutSheet(onDismiss = { showsAbout = false })
             }
             // The disruption alerts behind the bell, like the iOS live status.
             val alertsEnabled by monitor.alertsEnabled.collectAsState()
             val liveStatus by monitor.liveStatus.collectAsState()
-            var showsAlerts by rememberSaveable { mutableStateOf(false) }
             if (showsAlerts) {
                 AlertsSheet(
                     enabled = alertsEnabled,

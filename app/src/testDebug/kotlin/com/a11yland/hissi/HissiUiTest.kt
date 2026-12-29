@@ -1,5 +1,6 @@
 package com.a11yland.hissi
 
+import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -68,7 +69,12 @@ abstract class HissiUiTest {
     // Stored state before the activity starts: the demo favorites or none,
     // alerts and live status off, onboarding done (or not). Set explicitly every time — the
     // DataStore instances outlive a single test in Robolectric's sandbox.
-    protected fun launch(favorites: Boolean, onboarded: Boolean = true, block: () -> Unit) {
+    protected fun launch(
+        favorites: Boolean,
+        onboarded: Boolean = true,
+        intent: Intent = Intent(app, MainActivity::class.java),
+        block: (ActivityScenario<MainActivity>) -> Unit,
+    ) {
         runBlocking {
             val container = app.container
             container.favorites.replaceAll(
@@ -82,9 +88,9 @@ abstract class HissiUiTest {
             container.liveStatus.stop()
             if (onboarded) container.onboarding.markWelcomeSeen()
         }
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             compose.waitForIdle()
-            block()
+            block(scenario)
         }
     }
 

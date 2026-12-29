@@ -55,6 +55,8 @@ What the code already does:
   `ui/RecentsContent.kt`). After the back arrow, system back or the nearby
   button switched the screen, the new screen's headline gets the focus: the
   tapped control is gone by then (`headlineFocus`, 2.4.3).
+  Opened through the printed QR code (`https://hissi.app/app`), the app puts
+  the focus into the empty search field, whose label then says where one is.
 - **No drag-only interaction.** Favorites can be reordered by long-press
   drag; "Reihenfolge ändern" in the sort menu shows up/down arrow buttons in
   every row (single tap, reachable by keyboard; "Fertig" ends it, the star is
