@@ -131,6 +131,37 @@ object AccessibilityCloudClient {
 
     fun parseStopPlaces(data: String): Page<StopPlace> = parseList(data, ::parseStopPlace)
 
+    // The status history of one elevator (FR27), ported from
+    // parseStatusHistory in the iOS client. A list (Payload envelope or bare
+    // array) of spans; a span without a known status or without a start is
+    // left out. null when the body is neither, so a failure is not shown as
+    // "no disruptions".
+    fun parseStatusHistory(data: String): List<DisruptionHistory.Span>? {
+        val root = runCatching { Json.parseToJsonElement(data) }.getOrNull() ?: return null
+        val docs = when {
+            root is JsonArray -> root
+            root is JsonObject && root["docs"] is JsonArray -> root["docs"] as JsonArray
+            else -> return null
+        }
+        val spans = ArrayList<DisruptionHistory.Span>(docs.size)
+        for (element in docs) {
+            val json = element as? JsonObject ?: return null
+            parseHistorySpan(json)?.let(spans::add)
+        }
+        return spans
+    }
+
+    private fun parseHistorySpan(json: JsonObject): DisruptionHistory.Span? {
+        val status = when (Lenient.string(json, listOf("operational_status"))) {
+            "out_of_service" -> DisruptionHistory.Status.OUT_OF_SERVICE
+            "unknown" -> DisruptionHistory.Status.UNKNOWN
+            else -> null
+        } ?: return null
+        val start = date(Lenient.string(json, listOf("start_date"))) ?: return null
+        val end = date(Lenient.string(json, listOf("end_date")))
+        return DisruptionHistory.Span(status, start, end)
+    }
+
     // Accepts the Payload CMS envelope ({"docs": […], "hasNextPage": …,
     // "totalPages": …}) or a bare array. A parser returning null (record
     // without id) fails the whole page, mirroring Swift's throwing decoders —

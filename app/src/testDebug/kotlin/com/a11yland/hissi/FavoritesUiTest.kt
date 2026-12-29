@@ -223,7 +223,7 @@ class FavoritesUiTest : HissiUiTest() {
     // launch: Robolectric applies it to new windows only.
     private fun launchForKeyboard(block: () -> Unit) {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
-        launch(favorites = true, block = block)
+        launch(favorites = true) { block() }
     }
 
     @OptIn(ExperimentalTestApi::class)

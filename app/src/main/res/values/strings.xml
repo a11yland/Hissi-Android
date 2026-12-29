@@ -163,7 +163,7 @@
     <string name="nearby_open_settings">Einstellungen öffnen</string>
 
     <string name="alerts_title">Störungsalarme</string>
-    <string name="alerts_hint">Meldet, wenn ein Favorit ausfällt oder wieder läuft – geprüft etwa alle 30 Minuten.</string>
+    <string name="alerts_hint">Meldet, wenn ein Favorit ausfällt oder wieder läuft – geprüft etwa alle 30 Minuten. In den Nächten auf Montag bis Freitag bleibt es von 0 bis 5 Uhr still.</string>
     <string name="alerts_denied">Benachrichtigungen sind deaktiviert – erlaube sie in den Einstellungen.</string>
     <string name="alerts_battery_hint">Damit Alarme zuverlässig ankommen, nimm Hissi von der Akku-Optimierung aus.</string>
     <string name="alerts_battery_open">Akku-Optimierung öffnen</string>
@@ -173,7 +173,7 @@
     <string name="alerts_oem_open">App-Infos öffnen</string>
     <string name="alerts_oem_hide">Ausblenden</string>
     <string name="alert_broke_title">Aufzug außer Betrieb</string>
-    <string name="alert_repaired_title">Aufzug wieder in Betrieb</string>
+    <string name="alert_repaired_title">Aufzug läuft wieder</string>
     <string name="alert_and_more">%1$s und %2$d weitere</string>
 
     <string name="widget_name">Aufzug-Status</string>
@@ -238,4 +238,25 @@
     <string name="whats_new_1_7_undo_detail">Hast du einen Favoriten versehentlich entfernt, holst du ihn über „Rückgängig“ zurück.</string>
     <string name="whats_new_1_7_barrier_title">Barriere melden</string>
     <string name="whats_new_1_7_barrier_detail">Unter „Über Hissi“ meldest du Probleme direkt an uns, auf GitHub oder per E-Mail.</string>
+
+    <!-- FR27, a11yland/Hissi#39: past disruptions in the elevator detail, same sentences as iOS. -->
+    <string name="history_title">Bisherige Störungen</string>
+    <plurals name="history_summary">
+        <item quantity="one">%1$d Störung in 90 Tagen, zusammen %2$s</item>
+        <item quantity="other">%1$d Störungen in 90 Tagen, zusammen %2$s</item>
+    </plurals>
+    <string name="history_clear">Keine Störung gemeldet in 90 Tagen</string>
+    <string name="history_row_ended">Ab %1$s, %2$s</string>
+    <string name="history_row_running">Seit %1$s, dauert an</string>
+    <plurals name="history_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="history_hours">
+        <item quantity="one">%d Stunde</item>
+        <item quantity="other">%d Stunden</item>
+    </plurals>
+    <string name="history_days_hours">%1$s %2$s</string>
+    <string name="history_show_all">Alle anzeigen</string>
+    <string name="history_show_fewer">Weniger anzeigen</string>
 </resources>

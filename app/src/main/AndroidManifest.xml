@@ -32,10 +32,26 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The printed QR code: https://hissi.app/app opens the station
+                 search in the installed app, like on iOS. Verified against
+                 /.well-known/assetlinks.json (Hissi-Web), so no chooser
+                 appears; without the app the site redirects to Google Play.
+                 Exact paths: a prefix would also claim other pages. singleTask
+                 above, so that a scan reuses the running screen. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="hissi.app" />
+                <data android:path="/app" />
+                <data android:path="/app/" />
             </intent-filter>
             <!-- Launcher shortcuts (long-press the icon): the Android
                  counterpart of the iOS App Shortcuts' presets. -->
