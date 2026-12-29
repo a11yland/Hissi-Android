@@ -18,8 +18,8 @@ val transitToken: String = localProperties.getProperty("hissi.transitToken") ?: 
 // the open-in-maps action keeps working.
 val mapsApiKey: String = localProperties.getProperty("hissi.mapsApiKey") ?: ""
 // Play upload keystore, machine-local like the tokens above (the .jks and its
-// passwords never enter the repo). Absent on CI, which only assembles debug —
-// the release build type then simply stays unsigned.
+// passwords never enter the repo). Absent in ci.yml — the release build
+// type then simply stays unsigned.
 val uploadStoreFile: String? = localProperties.getProperty("hissi.upload.storeFile")
 
 android {

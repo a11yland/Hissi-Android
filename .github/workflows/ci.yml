@@ -1,11 +1,12 @@
 name: CI
 
-# Unit tests, Android lint and a debug build on pushes to main and on pull
-# requests: the :core tests against the shared fixtures, the Compose UI tests
-# of :app on Robolectric (core flows with accessibility checks, Hissi#15),
-# lint with its accessibility checks as errors (app/build.gradle.kts), then
-# :app assembled. Pull requests cover the feature branches, so the push
-# trigger is limited to main.
+# Unit tests, Android lint, a debug and a release build on pushes to main and
+# on pull requests: the :core tests against the shared fixtures, the Compose
+# UI tests of :app on Robolectric (core flows with accessibility checks,
+# Hissi#15), lint with its accessibility checks as errors
+# (app/build.gradle.kts), then :app assembled, as debug and as release
+# (unsigned, through R8). Pull requests cover the feature branches, so the
+# push trigger is limited to main.
 # Documentation and store assets don't touch the build.
 on:
   push:
@@ -45,8 +46,11 @@ jobs:
       # testDebugUnitTest, not `test`: the UI tests live in app/src/testDebug,
       # so the release variant would compile :app's tests a second time for
       # nothing.
-      - name: Unit tests, UI tests, lint and debug build
-        run: ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      # assembleRelease, because only the release build runs R8: a library that
+      # needs a keep rule otherwise fails first in the release workflow. It
+      # needs no secrets; without a keystore the APK stays unsigned.
+      - name: Unit tests, UI tests, lint, debug and release build
+        run: ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
 
       # What failed, readable without a local run: the lint report and the
       # test reports (the UI tests list every accessibility finding).
