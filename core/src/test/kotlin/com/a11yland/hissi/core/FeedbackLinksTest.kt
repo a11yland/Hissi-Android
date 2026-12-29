@@ -48,6 +48,16 @@ class FeedbackLinksTest {
         assertTrue("%C3%BC~%2A" in query, query)
     }
 
+    // Literals, as above: the Play listing's package name must not drift.
+    @Test
+    fun rateAppOpensThePlayListingOrItsWebPage() {
+        assertEquals("market://details?id=com.a11yland.Hissi", FeedbackLinks.RATE_APP_MARKET)
+        assertEquals(
+            "https://play.google.com/store/apps/details?id=com.a11yland.Hissi",
+            FeedbackLinks.RATE_APP_WEB,
+        )
+    }
+
     @Test
     fun appInfoNamesAppDeviceAndSystem() {
         assertEquals(info, FeedbackLinks.appInfo("1.7", 10, "Google", "Pixel 8", "16"))

@@ -22,6 +22,26 @@ import org.robolectric.Shadows.shadowOf
 // The expected URLs are literals, not the production constants or
 // resources: a wrong link in the app must fail the test, not move with it.
 class AboutSheetUiTest : HissiUiTest() {
+    // "Hissi bewerten" (FR18a): first row of Feedback, above the barrier row,
+    // a button that says it opens the Play Store. The market: link is the
+    // literal the store must get; the https fallback is FeedbackLinksTest's.
+    @Test
+    fun rateRowIsFirstInFeedbackAndOpensThePlayStore() = launch(favorites = false) {
+        openAbout()
+        val row = compose.onNode(
+            hasText(string(R.string.about_rate)) and hasRole(Role.Button) and
+                hasOnClickLabel(string(R.string.link_open_play_store)),
+        )
+        val barrier = compose.onNode(hasText(string(R.string.about_report_barrier)) and hasRole(Role.Button))
+        row.performScrollTo()
+        checkScreen()
+        row.assertHasClickAction().assertHeightIsAtLeast(48.dp)
+        assertTrue(row.fetchSemanticsNode().boundsInRoot.top < barrier.fetchSemanticsNode().boundsInRoot.top)
+
+        row.performClick()
+        assertEquals("market://details?id=com.a11yland.Hissi", nextViewUri())
+    }
+
     @Test
     fun reportBarrierRowOpensTheIssueFormInTheAppLanguage() = launch(favorites = false) {
         openAbout()
@@ -37,7 +57,7 @@ class AboutSheetUiTest : HissiUiTest() {
         row.performClick()
         // The German form (the tests' locale) with app, device and system
         // prefilled; the exact value is FeedbackLinksTest's job in :core.
-        val uri = nextBrowserUri().orEmpty()
+        val uri = nextViewUri().orEmpty()
         assertTrue(
             uri,
             uri.startsWith("https://github.com/a11yland/Hissi/issues/new?template=barriere-melden.yml&app=Hissi%20"),
@@ -50,7 +70,7 @@ class AboutSheetUiTest : HissiUiTest() {
         val row = compose.onNode(hasText(string(R.string.about_support)) and hasRole(Role.Button))
         row.performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         // German, the tests' locale (HissiUiTest).
-        assertEquals("https://hissi.app/support/", nextBrowserUri())
+        assertEquals("https://hissi.app/support/", nextViewUri())
     }
 
     @Test
@@ -66,7 +86,7 @@ class AboutSheetUiTest : HissiUiTest() {
         waitFor(hasText(string(R.string.about_report_barrier)))
     }
 
-    private fun nextBrowserUri(): String? {
+    private fun nextViewUri(): String? {
         val intent = shadowOf(app).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, intent?.action)
         return intent?.dataString

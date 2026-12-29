@@ -16,6 +16,12 @@ object FeedbackLinks {
     fun reportBarrier(language: String?, appInfo: String): String =
         (if (language == "de") GERMAN_FORM else ENGLISH_FORM) + "&app=" + percentEncode(appInfo)
 
+    // The rating page of the Play listing (iOS: FeedbackLinks.rateApp). The
+    // market: link opens the Play Store app, where the rating is written; the
+    // https link is the fallback for a device without one (ActivityNotFound).
+    const val RATE_APP_MARKET = "market://details?id=com.a11yland.Hissi"
+    const val RATE_APP_WEB = "https://play.google.com/store/apps/details?id=com.a11yland.Hissi"
+
     // "Hissi 1.7 (10), Google Pixel 8, Android 16".
     fun appInfo(
         versionName: String?,

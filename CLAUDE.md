@@ -115,14 +115,15 @@ comments in the catalog before bumping anything.
   `OemFamily` (Android only: which hint the alerts section shows, and the
   vendors whose autostart managers drop the job), `FeedbackLinks` (the
   "Barriere melden" issue form in the app's language with app, device and
-  system prefilled), `FavoritesOrdering` (default `BROKEN_FIRST`, "Störungen zuerst":
+  system prefilled, and the Play rating links `RATE_APP_*`), `FavoritesOrdering` (default `BROKEN_FIRST`, "Störungen zuerst":
   out of service, unknown, working, newest first within each group; it
   depends on the statuses, so `FavoritesRepository.update` re-derives it on
   every write, a refresh included; `RECENTLY_ADDED`, the former default,
   and `MANUAL` stay selectable; a list not in manual order moves to the new
   default once, `adoptBrokenFirstDefaultIfNeeded`), `FavoriteFeedback`
   (announcement subject and focus target after adding/removing a favorite),
-  `WelcomeGate`, and `Palette` + `WcagContrast`
+  `WelcomeGate`, `ReviewGate` (FR18a: store rating, fixture `review_gate.json`),
+  and `Palette` + `WcagContrast`
   (colours as hex strings so tests can compute contrast). Tests in
   `core/src/test` run against JSON fixtures in `core/src/test/fixtures/`
   shared with the iOS tests; do not edit fixtures here without the iOS side.
@@ -131,7 +132,7 @@ comments in the catalog before bumping anything.
     schemes, session-only theme override, provides `LocalDarkTheme`.
   - `data/`: `AppContainer` (hand-wired singletons, no DI framework; created in
     `HissiApplication`), DataStore-backed repositories (favorites, recents,
-    onboarding, alerts), `FavoritesRefresher` (the single refresh path for app,
+    onboarding, alerts, review: starts and last request, FR18a), `FavoritesRefresher` (the single refresh path for app,
     widgets and alert worker; the stored favorites double as status cache).
     Auto Backup keeps only the favorites DataStore (`backup_rules.xml`,
     `data_extraction_rules.xml`, FR4a); `BackupRulesTest` ties the path to
@@ -164,7 +165,9 @@ comments in the catalog before bumping anything.
     order, alerts, onboarding) and `SearchViewModel` (two-phase search: instant
     from cached catalog or bundled seed, then live statuses). Map and Street
     View snippets use maps-compose in lite/display-only mode and hand off to
-    the maps app.
+    the maps app. The store rating (FR18a) is asked from `ContentScreen` after a
+    favorites refresh, at a calm moment; the Play call is one file,
+    `ui/ReviewRequest.kt` (swap it for a no-op in an F-Droid flavour).
   - `widget/`: Glance widget `HissiWidget` (favorites, responsive sizes).
     There is no nearby widget: Android gives a widget no location while the
     app is in the background unless the user grants "Allow all the time"

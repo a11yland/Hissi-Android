@@ -14,6 +14,7 @@ import com.a11yland.hissi.core.LiveStatusMode
 import com.a11yland.hissi.core.LiveStatusSession
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.RefreshFailureNotice
+import com.a11yland.hissi.core.ReviewGate
 import com.a11yland.hissi.core.WelcomeGate
 import com.a11yland.hissi.data.AppContainer
 import com.a11yland.hissi.data.FavoritesRefresher
@@ -54,6 +55,10 @@ class MonitorViewModel(private val container: AppContainer) : ViewModel() {
     val notUpdatedIds: StateFlow<Set<String>> =
         combine(_favorites, failedIds) { favorites, failed -> RefreshFailureNotice.notUpdatedIds(favorites, failed) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    // The favorites a refresh could not reach, as the last refresh left them
+    // (empty: it reached everyone). The store rating needs it (FR18a).
+    val refreshFailures: StateFlow<Set<String>> = failedIds.asStateFlow()
 
     private val refreshMutex = Mutex()
 
@@ -203,6 +208,14 @@ class MonitorViewModel(private val container: AppContainer) : ViewModel() {
         _order.value = FavoritesOrder.MANUAL
         viewModelScope.launch { container.favorites.setManualOrder(_favorites.value) }
     }
+
+    // The store rating (FR18a): may the Play dialog be requested now, given
+    // what the screen shows. Local counters only, nothing is sent.
+    suspend fun mayAskForReview(moment: ReviewGate.Moment): Boolean =
+        container.review.mayAsk(favorites = _favorites.value.size, isCalm = ReviewGate.isCalm(moment))
+
+    // Stored whether or not Play shows the dialog (ReviewRepository.markAsked).
+    suspend fun reviewRequested() = container.review.markAsked()
 
     fun dismissOnboarding() {
         val sheet = _pendingOnboarding.value ?: return

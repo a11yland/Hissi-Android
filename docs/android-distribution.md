@@ -51,7 +51,10 @@ already runs TestFlight.
       SDK is the exception**: even in lite mode it talks to Google via Play
       services, and Google publishes data-safety disclosures for it that must
       be merged into the form — check the Play SDK Index / Maps SDK
-      documentation for the current ones at submission time.
+      documentation for the current ones at submission time. The In-App
+      Review library (`com.google.android.play:review-ktx`) is the same kind
+      of case: it only talks to Google Play services, our code sends nothing
+      to it, so the form gets nothing added for it.
 - [ ] Content rating questionnaire; target audience (not child-directed);
       ads declaration (none).
 
