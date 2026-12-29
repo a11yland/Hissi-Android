@@ -97,6 +97,9 @@ import com.a11yland.hissi.alerts.alertBody
 import com.a11yland.hissi.alerts.alertTitle
 import com.a11yland.hissi.core.FavoriteFeedback
 import com.a11yland.hissi.core.FavoritesOrder
+import com.a11yland.hissi.core.LiveStatusMode
+import com.a11yland.hissi.core.LiveStatusRules
+import com.a11yland.hissi.core.LiveStatusSession
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.RefreshFailureNotice
 import com.a11yland.hissi.core.RefreshInterval
@@ -109,6 +112,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.ModalBottomSheet
@@ -480,10 +484,15 @@ fun ContentScreen(
                 AboutSheet(onDismiss = { showsAbout = false })
             }
             val alertsEnabled by monitor.alertsEnabled.collectAsState()
+            val liveStatus by monitor.liveStatus.collectAsState()
             if (showsAlerts) {
                 AlertsSheet(
                     enabled = alertsEnabled,
                     onSetEnabled = monitor::setAlertsEnabled,
+                    liveStatus = liveStatus,
+                    canStartUntilRepaired = LiveStatusRules.canStart(LiveStatusMode.UNTIL_REPAIRED, favorites),
+                    onStartLiveStatus = monitor::startLiveStatus,
+                    onStopLiveStatus = monitor::stopLiveStatus,
                     onDismiss = { showsAlerts = false },
                 )
             }
@@ -528,6 +537,7 @@ fun ContentScreen(
                                 isRefreshing = isRefreshing,
                                 isDark = isDark,
                                 alertsEnabled = alertsEnabled,
+                                liveStatusRunning = liveStatus != null,
                                 monitor = monitor,
                                 onRefresh = { scope.launch { monitor.refresh(manual = true) } },
                                 onToggleAppearance = onToggleAppearance,
@@ -1045,6 +1055,7 @@ private fun ListActions(
     isRefreshing: Boolean,
     isDark: Boolean,
     alertsEnabled: Boolean,
+    liveStatusRunning: Boolean,
     monitor: MonitorViewModel,
     onRefresh: () -> Unit,
     onToggleAppearance: () -> Unit,
@@ -1076,7 +1087,20 @@ private fun ListActions(
 
     val appearanceLabel = stringResource(if (isDark) R.string.appearance_light else R.string.appearance_dark)
     val appearanceIcon = if (isDark) Icons.Filled.LightMode else Icons.Filled.DarkMode
-    val alertsIcon = if (alertsEnabled) Icons.Filled.NotificationsActive else Icons.Outlined.Notifications
+    // Three states, each with its own symbol and name (FR28): nothing on,
+    // alerts on, live status running — the last outranks the second.
+    val alertsIcon = when {
+        liveStatusRunning -> Icons.Filled.NotificationsActive
+        alertsEnabled -> Icons.Filled.Notifications
+        else -> Icons.Outlined.Notifications
+    }
+    val alertsLabel = stringResource(
+        when {
+            liveStatusRunning -> R.string.alerts_bell_live_status
+            alertsEnabled -> R.string.alerts_bell_on
+            else -> R.string.alerts_title
+        },
+    )
 
     if (showsSort) SortMenu(monitor, onReorder = onReorder)
     if (showsRefresh) {
@@ -1109,11 +1133,11 @@ private fun ListActions(
         }
     }
     // The alerts cover the whole favorites set, so they are an action of
-    // this screen — the bell, filled while they are on. Only with
+    // this screen — the bell, which shows what is on. Only with
     // favorites: nothing to report on otherwise.
     if (showsAlerts && OverflowAction.Alerts !in overflowed) {
         IconButton(onClick = onShowAlerts) {
-            Icon(alertsIcon, contentDescription = stringResource(R.string.alerts_title))
+            Icon(alertsIcon, contentDescription = alertsLabel)
         }
     }
     // Opens the nearby screen and starts the location fix.
@@ -1143,7 +1167,7 @@ private fun ListActions(
                 }
                 if (OverflowAction.Alerts in overflowed) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.alerts_title)) },
+                        text = { Text(alertsLabel) },
                         leadingIcon = { Icon(alertsIcon, contentDescription = null) },
                         onClick = {
                             expanded = false
@@ -1337,28 +1361,59 @@ private fun RefreshFailureCard(notice: RefreshFailureNotice) {
     }
 }
 
-// The alerts opt-in as a sheet behind the bell — the counterpart of the iOS
-// LiveStatusSheet: one card, sized to its content. Scrollable for the heights
-// a hint with its buttons does not fit (landscape, large font).
+// Alerts and live status behind the bell (FR28) — the counterpart of the iOS
+// AlertsSheet: the title and two cards, "Dauerhaft" (standing alerts) and
+// "Für die Fahrt (Live-Status)", sized to their content. Scrollable for the
+// heights they do not fit (landscape, large font).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AlertsSheet(enabled: Boolean, onSetEnabled: (Boolean) -> Unit, onDismiss: () -> Unit) {
-    // On the screen ground, so the card reads as a card — like the iOS sheet.
+private fun AlertsSheet(
+    enabled: Boolean,
+    onSetEnabled: (Boolean) -> Unit,
+    liveStatus: LiveStatusSession?,
+    canStartUntilRepaired: Boolean,
+    onStartLiveStatus: (LiveStatusMode) -> Unit,
+    onStopLiveStatus: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // On the screen ground, so the cards read as cards — like the iOS sheet.
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.background,
         dragHandle = { SheetDragHandle() },
     ) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
         ) {
-            AlertsSection(enabled = enabled, onSetEnabled = onSetEnabled)
+            Text(
+                stringResource(R.string.alerts_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                AlertsSection(enabled = enabled, onSetEnabled = onSetEnabled)
+            }
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                LiveStatusSection(
+                    session = liveStatus,
+                    canStartUntilRepaired = canStartUntilRepaired,
+                    onStart = onStartLiveStatus,
+                    onStop = onStopLiveStatus,
+                )
+            }
         }
     }
 }

@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Disruption alerts; requested in context from the alerts toggle. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The live status asks to be a Live Update (Android 16+); without the
+         promotion it is an ordinary ongoing notification. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <application
         android:name=".HissiApplication"
@@ -67,6 +70,12 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/hissi_widget_info" />
         </receiver>
+
+        <!-- The live status: its stop action and the alarm that marks it as
+             possibly out of date. Only the app's own PendingIntents reach it. -->
+        <receiver
+            android:name=".alerts.LiveStatusReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

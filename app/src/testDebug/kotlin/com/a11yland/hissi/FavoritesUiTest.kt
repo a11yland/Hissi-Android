@@ -193,7 +193,7 @@ class FavoritesUiTest : HissiUiTest() {
         waitFor(hasText(string(R.string.appearance_dark)))
         checkScreen()
         compose.onNode(hasText(string(R.string.alerts_title))).performClick()
-        waitFor(hasText(string(R.string.alerts_title)) and hasText(string(R.string.alerts_hint)))
+        waitFor(hasText(string(R.string.alerts_standing_title)) and hasText(string(R.string.alerts_hint)))
     }
 
     @Test

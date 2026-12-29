@@ -141,7 +141,7 @@ fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
             }
         }
         // The whole row is the switch: one element with the title and hint as
-        // its name ("Störungsalarme, …, Ein, Schalter") and one big target,
+        // its name ("Dauerhaft, …, Ein, Schalter") and one big target,
         // instead of a bare switch next to a text TalkBack reads separately.
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -161,8 +161,10 @@ fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.weight(1f),
             ) {
+                // "Dauerhaft": the sheet's title above says what, this card
+                // how — next to "Für die Fahrt" below (FR28).
                 Text(
-                    stringResource(R.string.alerts_title),
+                    stringResource(R.string.alerts_standing_title),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
@@ -179,12 +181,7 @@ fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
 
             AlertsHint.NOTIFICATIONS -> SettingsHint(
                 text = stringResource(R.string.alerts_denied),
-                stringResource(R.string.nearby_open_settings) to {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-                    )
-                },
+                stringResource(R.string.nearby_open_settings) to { openNotificationSettings(context) },
             )
 
             AlertsHint.OEM_AUTOSTART -> {
@@ -238,7 +235,7 @@ fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
 // font moves a button to the next line instead of squeezing it.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SettingsHint(text: String, vararg actions: Pair<String, () -> Unit>) {
+internal fun SettingsHint(text: String, vararg actions: Pair<String, () -> Unit>) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text,

@@ -10,6 +10,8 @@ import com.a11yland.hissi.core.FavoriteFeedback
 import com.a11yland.hissi.core.FavoritesOps
 import com.a11yland.hissi.core.FavoritesOrder
 import com.a11yland.hissi.core.FavoritesOrdering
+import com.a11yland.hissi.core.LiveStatusMode
+import com.a11yland.hissi.core.LiveStatusSession
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.RefreshFailureNotice
 import com.a11yland.hissi.core.ReviewGate
@@ -152,6 +154,18 @@ class MonitorViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    // The live status the user starts for a trip (FR21); session, checks and
+    // notification live in LiveStatusRepository.
+    val liveStatus: StateFlow<LiveStatusSession?> = container.liveStatus.session
+
+    fun startLiveStatus(mode: LiveStatusMode) {
+        viewModelScope.launch { container.liveStatus.start(mode) }
+    }
+
+    fun stopLiveStatus() {
+        viewModelScope.launch { container.liveStatus.stop() }
+    }
+
     fun setAlertsEnabled(enabled: Boolean) {
         if (enabled == _alertsEnabled.value) return
         _alertsEnabled.value = enabled
@@ -226,6 +240,9 @@ class MonitorViewModel(private val container: AppContainer) : ViewModel() {
         refreshMutex.withLock {
             _isLoading.value = true
             try {
+                // Android removes the notification at the end time; the
+                // session goes when code next runs — here at the latest.
+                container.liveStatus.endIfDue()
                 val previous = _favorites.value
                 val noticeWasShown = RefreshFailureNotice.of(previous, failedIds.value) != null
                 val result = FavoritesRefresher.refreshAll(container)
@@ -259,6 +276,13 @@ class MonitorViewModel(private val container: AppContainer) : ViewModel() {
                     )
                 }
                 container.reloadWidgets()
+                // A running live status shows what the list shows. What the
+                // app announced in front counts as announced: the baseline
+                // moves, so its next check does not alert for the same change.
+                if (container.liveStatus.session.value != null) {
+                    container.liveStatus.saveBaseline(result.elevators)
+                    container.liveStatus.present(result.elevators)
+                }
             } finally {
                 _isLoading.value = false
             }
