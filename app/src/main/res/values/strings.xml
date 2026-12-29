@@ -238,4 +238,10 @@
     <string name="whats_new_1_7_undo_detail">Hast du einen Favoriten versehentlich entfernt, holst du ihn über „Rückgängig“ zurück.</string>
     <string name="whats_new_1_7_barrier_title">Barriere melden</string>
     <string name="whats_new_1_7_barrier_detail">Unter „Über Hissi“ meldest du Probleme direkt an uns, auf GitHub oder per E-Mail.</string>
+    <string name="whats_new_1_8_live_title">Live-Status für die Fahrt</string>
+    <string name="whats_new_1_8_live_detail">Hinter der Glocke startest du einen Live-Status für deine Fahrt. Störungsalarme bleiben in den Nächten auf Montag bis Freitag von 0 bis 5 Uhr still.</string>
+    <string name="whats_new_1_8_history_title">Wie zuverlässig ist ein Aufzug?</string>
+    <string name="whats_new_1_8_history_detail">Die Detailansicht zeigt, wie oft ein Aufzug in den letzten 90 Tagen gestört war und wie lange.</string>
+    <string name="whats_new_1_8_rating_title">Bewertung im Play Store</string>
+    <string name="whats_new_1_8_rating_detail">Unter „Über Hissi“ findest du jetzt „Hissi bewerten“. Eine Bewertung hilft anderen, die App zu finden.</string>
 </resources>
