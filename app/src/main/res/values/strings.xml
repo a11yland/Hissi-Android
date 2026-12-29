@@ -238,4 +238,25 @@
     <string name="whats_new_1_7_undo_detail">Hast du einen Favoriten versehentlich entfernt, holst du ihn über „Rückgängig“ zurück.</string>
     <string name="whats_new_1_7_barrier_title">Barriere melden</string>
     <string name="whats_new_1_7_barrier_detail">Unter „Über Hissi“ meldest du Probleme direkt an uns, auf GitHub oder per E-Mail.</string>
+
+    <!-- FR27, a11yland/Hissi#39: past disruptions in the elevator detail, same sentences as iOS. -->
+    <string name="history_title">Bisherige Störungen</string>
+    <plurals name="history_summary">
+        <item quantity="one">%1$d Störung in 90 Tagen, zusammen %2$s</item>
+        <item quantity="other">%1$d Störungen in 90 Tagen, zusammen %2$s</item>
+    </plurals>
+    <string name="history_clear">Keine Störung gemeldet in 90 Tagen</string>
+    <string name="history_row_ended">Ab %1$s, %2$s</string>
+    <string name="history_row_running">Seit %1$s, dauert an</string>
+    <plurals name="history_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="history_hours">
+        <item quantity="one">%d Stunde</item>
+        <item quantity="other">%d Stunden</item>
+    </plurals>
+    <string name="history_days_hours">%1$s %2$s</string>
+    <string name="history_show_all">Alle anzeigen</string>
+    <string name="history_show_fewer">Weniger anzeigen</string>
 </resources>

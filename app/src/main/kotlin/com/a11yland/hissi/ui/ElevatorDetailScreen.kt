@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,9 +51,12 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.a11yland.hissi.HissiApplication
 import com.a11yland.hissi.R
+import com.a11yland.hissi.core.DisruptionHistory
 import com.a11yland.hissi.core.ElevatorStatus
 import com.a11yland.hissi.core.MonitoredElevator
+import java.time.Instant
 
 // Detail view of one elevator, the Android counterpart of the iOS
 // ElevatorDetailView: status header, labeled fields, favorite toggle in the
@@ -82,6 +86,20 @@ fun ElevatorDetailScreen(
         if (streetViewCovered) 160.dp else 1.dp,
         label = "streetViewReveal",
     )
+    // Past disruptions (FR27), requested once when the screen opens for this
+    // elevator and kept for the refresh interval (DisruptionHistoryStore). Null
+    // while loading, offline or after a failed request: the section is then
+    // left out, with no error and no spinner (iOS ElevatorDetailView).
+    val container = (context.applicationContext as HissiApplication).container
+    var historySpans by remember(elevator.id) { mutableStateOf<List<DisruptionHistory.Span>?>(null) }
+    LaunchedEffect(elevator.id) {
+        historySpans = container.disruptionHistory.spans(elevator.id)
+    }
+    // Derived: the rules read the current status, which a refresh may change
+    // while the screen is open.
+    val history = remember(historySpans, elevator.isWorking) {
+        historySpans?.let { DisruptionHistory.evaluate(it, elevator.isWorking, Instant.now()) }
+    }
 
     Scaffold(
         // A pane title makes TalkBack announce the switch to this screen —
@@ -140,6 +158,7 @@ fun ElevatorDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     DetailFields(elevator)
+                    history?.let { DisruptionHistorySection(it) }
                 }
                 // Where Street View has coverage the column splits in half,
                 // like the iOS map column — the map keeps the context, the
@@ -212,6 +231,7 @@ fun ElevatorDetailScreen(
                             .clip(RoundedCornerShape(12.dp)),
                     )
                 }
+                history?.let { DisruptionHistorySection(it) }
             }
         }
     }

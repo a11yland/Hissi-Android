@@ -1,8 +1,10 @@
 package com.a11yland.hissi.core
 
 import java.io.File
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // The screenshot catalog over the real bundled seed — ported from
@@ -59,4 +61,17 @@ class DemoFixturesTest {
         assertTrue(stations.size >= 3)
         assertTrue(stations.any { it.status == ElevatorStatus.Broken })
     }
+
+    // The screenshot history (FR27): a broken elevator has two past
+    // disruptions and the one running, a working one none.
+    @Test
+    fun historyFollowsTheCuratedStatuses() {
+        val instant = Instant.ofEpochMilli(now)
+        val broken = catalog.first { it.isWorking == false }
+        val spans = DemoFixtures.statusHistory(broken.id, catalog, instant)
+        assertEquals(3, spans.size)
+        assertNull(spans.first().end)
+        assertTrue(DemoFixtures.statusHistory(catalog.first { it.isWorking == true }.id, catalog, instant).isEmpty())
+    }
 }
+
