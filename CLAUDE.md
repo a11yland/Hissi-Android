@@ -101,7 +101,8 @@ comments in the catalog before bumping anything.
   and widget and for "Datenstand"/"Geprüft" alike), search (`SearchGrouping`, `SearchHighlight`,
   `StationAliases` — Hbf/Hauptbahnhof, Bhf/Bf/Bahnhof —,
   `TransitClassification`), `NearbyStations`, `DisruptionAlert` transition
-  rules, `ServiceBreak` (the nights to Monday through Friday, 00:00 to 05:00
+  rules (in-app announcement), `StandingAlerts` (the background check's
+  baseline, FR21a), `ServiceBreak` (the nights to Monday through Friday, 00:00 to 05:00
   Europe/Berlin — one definition for the alerts, FR21a, and the disruption
   history, FR27), `StatusExpiry` (FR14a: the widget presents a status without a
   successful check for four refresh intervals as unknown), `AlertsHint` and
@@ -122,11 +123,6 @@ comments in the catalog before bumping anything.
 - **`:app`** (`com.a11yland.hissi`, applicationId `com.a11yland.Hissi`):
   - `MainActivity`: maps the palette onto Material 3 light/dark colour
     schemes, session-only theme override, provides `LocalDarkTheme`.
-    Takes the public link `https://hissi.app/app` (printed QR codes; a
-    verified App Link, `AppLink` in `:core`) and opens the station search,
-    like iOS. Android verifies it against `/.well-known/assetlinks.json` in
-    Hissi-Web, which lists the app signing key and the upload key; a debug
-    build is not verified.
   - `data/`: `AppContainer` (hand-wired singletons, no DI framework; created in
     `HissiApplication`), DataStore-backed repositories (favorites, recents,
     onboarding, alerts), `FavoritesRefresher` (the single refresh path for app,
@@ -157,7 +153,8 @@ comments in the catalog before bumping anything.
     app is in the background unless the user grants "Allow all the time"
     (a11yland/Hissi#32); the nearby launcher shortcut opens the nearby block
     instead.
-  - `alerts/`: `DisruptionAlertsWorker` (periodic WorkManager job) and
+  - `alerts/`: `DisruptionAlertsWorker` (periodic WorkManager job; quiet and
+    baseline-keeping in the service break, FR21a) and
     `AlertNotifications` (one channel, one notification). The hints under the
     alerts toggle (`ui/AlertsSection.kt`) follow `AlertsHint` in `:core`;
     devices of an `OemFamily` are pointed to the guide on hissi.app

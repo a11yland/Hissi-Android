@@ -79,10 +79,9 @@ internal fun alertTitle(resources: Resources, alert: DisruptionAlert): String = 
 }
 
 internal fun alertBody(resources: Resources, alert: DisruptionAlert): String = when (alert) {
-    is DisruptionAlert.Broke -> if (alert.count > 1) {
-        resources.getString(R.string.alert_and_more, alert.station, alert.count - 1)
-    } else {
-        alert.station
-    }
-    is DisruptionAlert.Repaired -> alert.station
+    is DisruptionAlert.Broke -> withOthers(resources, alert.station, alert.count)
+    is DisruptionAlert.Repaired -> withOthers(resources, alert.station, alert.count)
 }
+
+private fun withOthers(resources: Resources, station: String, count: Int): String =
+    if (count > 1) resources.getString(R.string.alert_and_more, station, count - 1) else station

@@ -157,7 +157,7 @@
     <string name="nearby_open_settings">Open Settings</string>
 
     <string name="alerts_title">Disruption alerts</string>
-    <string name="alerts_hint">Notifies you when a favorite goes out of service or is back – checked about every 30 minutes.</string>
+    <string name="alerts_hint">Notifies you when a favorite goes out of service or is back – checked about every 30 minutes. On the nights to Monday through Friday it stays quiet from 0 to 5 a.m.</string>
     <string name="alerts_denied">Notifications are off – allow them in Settings.</string>
     <string name="alerts_battery_hint">For alerts to arrive reliably, exempt Hissi from battery optimization.</string>
     <string name="alerts_battery_open">Open battery settings</string>
@@ -167,7 +167,7 @@
     <string name="alerts_oem_open">Open App info</string>
     <string name="alerts_oem_hide">Hide</string>
     <string name="alert_broke_title">Elevator out of service</string>
-    <string name="alert_repaired_title">Elevator back in service</string>
+    <string name="alert_repaired_title">Elevator working again</string>
     <string name="alert_and_more">%1$s and %2$d more</string>
 
     <string name="widget_name">Elevator status</string>
