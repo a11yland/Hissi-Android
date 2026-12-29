@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ (dataExtractionRules). Same single include in both sections:
+     device-transfer is the phone-to-phone copy, which without its own section
+     would copy everything. Only the favorites (list, sort mode) are kept. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="datastore/favorites.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="datastore/favorites.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>
