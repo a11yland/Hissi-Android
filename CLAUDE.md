@@ -28,7 +28,7 @@ Requires a JDK 17+ (CI uses Temurin 21) and an Android SDK in
 `local.properties` (`sdk.dir=…`).
 
 ```bash
-./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug   # what CI runs
+./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease   # what CI runs
 ./gradlew :core:test                   # JVM unit tests only (fast, no emulator)
 ./gradlew :core:test --tests "com.a11yland.hissi.core.PaletteTest"   # single class
 ./gradlew :app:testDebugUnitTest       # Compose UI tests on Robolectric (no emulator)
@@ -223,11 +223,12 @@ comments in the catalog before bumping anything.
 
 - `.github/workflows/ci.yml`: on push to `main` and on pull requests (not
   for Markdown, `docs/` or `play/` changes), runs
-  `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
+  `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`
   (Temurin 21; Robolectric's runtime jars cached with `actions/cache`): the
   `:core` tests, the `:app` UI tests on Robolectric, lint (errors fail;
   the accessibility checks are raised to errors in `app/build.gradle.kts`,
-  no baseline), the debug APK. On failure it uploads the reports as the
+  no baseline), the debug APK and the unsigned release APK (so R8 runs
+  before a release). On failure it uploads the reports as the
   `reports` artifact. No emulator runs.
 - `.github/workflows/release.yml`: manual. Bumps `versionCode`/`versionName`
   in `app/build.gradle.kts`, runs the `:core` tests (only those: the `:app`
