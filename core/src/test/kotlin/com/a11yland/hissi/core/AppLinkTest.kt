@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 class AppLinkTest {
     @Test
     fun printedCodeOpensTheSearch() {
-        for (url in listOf("https://hissi.app/app", "https://hissi.app/app/", "https://hissi.app/app?utm_medium=qr")) {
+        for (url in listOf("https://hissi.app/app", "https://hissi.app/app/", "https://hissi.app/app?utm_medium=qr", "https://Hissi.app/app")) {
             assertTrue(AppLink.opensSearch(url), url)
         }
     }

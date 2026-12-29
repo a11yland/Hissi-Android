@@ -11,6 +11,6 @@ object AppLink {
     fun opensSearch(url: String?): Boolean {
         val uri = url?.let { runCatching { URI(it) }.getOrNull() } ?: return false
         // Parameters (campaign tags) don't matter.
-        return uri.scheme == "https" && uri.host == "hissi.app" && uri.path?.removeSuffix("/") == "/app"
+        return uri.scheme == "https" && uri.host.equals("hissi.app", ignoreCase = true) && uri.path?.removeSuffix("/") == "/app"
     }
 }
