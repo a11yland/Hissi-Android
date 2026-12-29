@@ -1,5 +1,8 @@
 package com.a11yland.hissi.core
 
+import java.time.Duration
+import java.time.Instant
+
 // The catalog demo mode serves instead of the API (Play screenshots): every
 // bundled seed record as a live record under its own id and a fixed status —
 // mostly working, a few curated disruptions at stations the screenshots
@@ -99,6 +102,43 @@ object DemoFixtures {
             latitude = equipment.latitude,
             longitude = equipment.longitude,
             addedAtEpochMillis = nowMillis - offset * DAY_MILLIS,
+        )
+    }
+
+    // The history DemoMode serves instead of the API (FR27, ported from
+    // DemoFixtures.statusHistory). An elevator that is out of service has two
+    // past disruptions and the one running; every other elevator has none.
+    // Relative to `now`. The past ones last longer than a service break can
+    // cover, so they count whatever the time of run.
+    fun statusHistory(
+        elevatorId: String,
+        catalog: List<AccessibilityCloudClient.Equipment>,
+        now: Instant,
+    ): List<DisruptionHistory.Span> {
+        val elevator = catalog.firstOrNull { it.id == elevatorId }
+            ?.takeIf { it.isWorking == false }
+            ?: return emptyList()
+        val hour = Duration.ofHours(1)
+        val day = Duration.ofDays(1)
+        // Newest first, as the API sorts it.
+        val twelveDaysAgo = now.minus(day.multipliedBy(12))
+        val fortyDaysAgo = now.minus(day.multipliedBy(40))
+        return listOf(
+            DisruptionHistory.Span(
+                status = DisruptionHistory.Status.OUT_OF_SERVICE,
+                start = elevator.statusSince ?: now.minus(hour.multipliedBy(26)),
+                end = null,
+            ),
+            DisruptionHistory.Span(
+                status = DisruptionHistory.Status.OUT_OF_SERVICE,
+                start = twelveDaysAgo,
+                end = twelveDaysAgo.plus(hour.multipliedBy(7)),
+            ),
+            DisruptionHistory.Span(
+                status = DisruptionHistory.Status.OUT_OF_SERVICE,
+                start = fortyDaysAgo,
+                end = fortyDaysAgo.plus(hour.multipliedBy(52)),
+            ),
         )
     }
 

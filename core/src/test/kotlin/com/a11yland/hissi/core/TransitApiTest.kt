@@ -119,4 +119,40 @@ class TransitApiTest {
         val engine = MockEngine { respondError(HttpStatusCode.Unauthorized) }
         assertNull(api(engine).fetchEquipment(listOf("7187")))
     }
+
+    // The history request (FR27): one page of 500, newest first, the window
+    // as the end_date filter, out_of_service and unknown only.
+    @Test
+    fun statusHistoryRequestsTheWindowOfOneElevator() = runTest {
+        var query: Map<String, List<String>>? = null
+        var path: String? = null
+        val engine = MockEngine { request ->
+            query = request.url.parameters.names().associateWith { request.url.parameters.getAll(it).orEmpty() }
+            path = request.url.encodedPath
+            respond(fixtureData("status_spans_history"), headers = jsonHeaders)
+        }
+        val spans = api(engine).fetchStatusHistory("101", now = fixtureNow)
+        val params = checkNotNull(query)
+        assertEquals("/api/status-spans", path)
+        assertEquals("101", params.getValue("where[elevator][equals]").single())
+        assertEquals("out_of_service,unknown", params.getValue("where[operational_status][in]").single())
+        assertEquals("2026-04-02T12:00:00Z", params.getValue("where[or][1][end_date][greater_than]").single())
+        assertEquals("false", params.getValue("where[or][0][end_date][exists]").single())
+        assertEquals("-start_date", params.getValue("sort").single())
+        assertEquals("500", params.getValue("limit").single())
+        assertEquals("1", params.getValue("page").single())
+        assertEquals(3, spans.orEmpty().size)
+    }
+
+    @Test
+    fun statusHistoryOfANonNumericIdSendsNoRequest() = runTest {
+        var calls = 0
+        val engine = MockEngine {
+            calls += 1
+            respond("{}", headers = jsonHeaders)
+        }
+        assertNull(api(engine).fetchStatusHistory("brokenlifts-900009103-0"))
+        assertEquals(0, calls)
+    }
 }
+

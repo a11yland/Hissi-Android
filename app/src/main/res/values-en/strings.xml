@@ -254,4 +254,25 @@
     <string name="whats_new_1_7_undo_detail">If you removed a favorite by mistake, “Undo” brings it back.</string>
     <string name="whats_new_1_7_barrier_title">Report a barrier</string>
     <string name="whats_new_1_7_barrier_detail">Under “About Hissi” you report problems directly to us, on GitHub or by e-mail.</string>
+
+    <!-- FR27, a11yland/Hissi#39: past disruptions in the elevator detail, same sentences as iOS. -->
+    <string name="history_title">Past disruptions</string>
+    <plurals name="history_summary">
+        <item quantity="one">%1$d disruption in 90 days, %2$s in total</item>
+        <item quantity="other">%1$d disruptions in 90 days, %2$s in total</item>
+    </plurals>
+    <string name="history_clear">No disruption reported in 90 days</string>
+    <string name="history_row_ended">From %1$s, %2$s</string>
+    <string name="history_row_running">Since %1$s, ongoing</string>
+    <plurals name="history_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="history_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <string name="history_days_hours">%1$s %2$s</string>
+    <string name="history_show_all">Show all</string>
+    <string name="history_show_fewer">Show fewer</string>
 </resources>
