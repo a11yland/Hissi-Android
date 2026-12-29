@@ -67,7 +67,7 @@ abstract class HissiUiTest {
     }
 
     // Stored state before the activity starts: the demo favorites or none,
-    // alerts off, onboarding done (or not). Set explicitly every time — the
+    // alerts and live status off, onboarding done (or not). Set explicitly every time — the
     // DataStore instances outlive a single test in Robolectric's sandbox.
     protected fun launch(
         favorites: Boolean,
@@ -85,6 +85,7 @@ abstract class HissiUiTest {
                 },
             )
             container.alerts.setEnabled(false)
+            container.liveStatus.stop()
             if (onboarded) container.onboarding.markWelcomeSeen()
         }
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->

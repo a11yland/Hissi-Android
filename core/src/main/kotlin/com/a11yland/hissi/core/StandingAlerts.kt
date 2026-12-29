@@ -43,6 +43,13 @@ object StandingAlerts {
         now: Instant,
     ): Evaluation {
         if (ServiceBreak.contains(now)) return Evaluation(null, baseline)
+        return advance(baseline, current)
+    }
+
+    // The comparison itself, whatever the time: what differs from the
+    // baseline and the baseline that follows. A running live status uses it
+    // directly — it alerts at night too (FR21a).
+    fun advance(baseline: AlertBaseline?, current: List<MonitoredElevator>): Evaluation {
         if (baseline == null) return Evaluation(null, AlertBaseline.of(current))
 
         val currentIds = current.map { it.id }.toSet()
