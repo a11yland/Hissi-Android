@@ -122,8 +122,8 @@ time. The nearby launcher shortcut remains.
 Deferred / decide later: Wear OS (app + Tiles + complications), Assistant App
 Actions (effectively dead; launcher shortcuts are done), a user-chosen
 backup/transfer file (FR4a steps 2–4; Auto Backup already keeps only the favorites),
-a startable Live-Update surface on top of the alerts (hybrid), Android 16
-Live Updates styling.
+Android Auto. The live status the user starts (FR21) is built: an ongoing
+notification that asks to be a Live Update from Android 16.
 
 ## Local development (no test device)
 

@@ -5,7 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.a11yland.hissi.core.AlertBaseline
 import java.io.File
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -49,6 +51,27 @@ class AlertsRepositoryTest {
     fun aSaveLeavesNoPendingFile() = runTest {
         alerts.saveBaseline(AlertBaseline(known = setOf("a"), broken = emptySet()))
         assertFalse(File(context.filesDir, "alert-baseline.json.tmp").exists())
+    }
+
+    // Two checks at once, as when both workers start with the network: the
+    // second reads what the first saved, not the state before it.
+    @Test
+    fun checksRunOneAfterTheOther() = runTest {
+        alerts.saveBaseline(AlertBaseline(known = setOf("a", "b"), broken = emptySet()))
+        val first = async {
+            alerts.withBaseline { baseline ->
+                yield()
+                alerts.saveBaseline(checkNotNull(baseline).copy(broken = baseline.broken + "a"))
+            }
+        }
+        val second = async {
+            alerts.withBaseline { baseline ->
+                alerts.saveBaseline(checkNotNull(baseline).copy(broken = baseline.broken + "b"))
+            }
+        }
+        first.await()
+        second.await()
+        assertEquals(setOf("a", "b"), alerts.baseline()?.broken)
     }
 
     @Test

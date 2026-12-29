@@ -220,6 +220,12 @@ Unverified items are marked as such; please report what you find.
   search result, focus is not restored. 2.4.3.
 - The service-break sentence added to the alerts hint (FR21a) is read as
   part of the switch's name; it is not checked with TalkBack on a device.
+- The sheet behind the bell (FR28) and the live status (FR21) are not
+  checked with TalkBack on a device: the sheet's title and the live status
+  card's title as headings, the bell's three names, the focus moving to
+  "Beenden" after a start and back after a stop, and how TalkBack reads the
+  live status notification, its "Beenden" action and the Live Update chip
+  (Android 16). "Dauerhaft" is the name of a switch, not a heading.
 
 **Input and targets**
 
