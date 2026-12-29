@@ -35,7 +35,7 @@ class DisruptionAlertTest {
         val before = listOf(elevator("a", false, station = "U Vinetastr."))
         val after = listOf(elevator("a", true, station = "U Vinetastr."))
         assertEquals(
-            DisruptionAlert.Repaired(station = "U Vinetastr."),
+            DisruptionAlert.Repaired(station = "U Vinetastr.", count = 1),
             DisruptionAlert.transition(before, after),
         )
     }
@@ -101,6 +101,7 @@ class DisruptionAlertTest {
         assertEquals("Aufzug außer Betrieb", DisruptionAlert.Broke(station = "S+U Pankow", count = 1).title)
         assertEquals("S+U Pankow", DisruptionAlert.Broke(station = "S+U Pankow", count = 1).body)
         assertEquals("S+U Pankow und 2 weitere", DisruptionAlert.Broke(station = "S+U Pankow", count = 3).body)
-        assertEquals("Aufzug wieder in Betrieb", DisruptionAlert.Repaired(station = "U Stadtmitte").title)
+        assertEquals("Aufzug läuft wieder", DisruptionAlert.Repaired(station = "U Stadtmitte", count = 1).title)
+        assertEquals("U Stadtmitte und 1 weitere", DisruptionAlert.Repaired(station = "U Stadtmitte", count = 2).body)
     }
 }

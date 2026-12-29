@@ -55,6 +55,8 @@ What the code already does:
   `ui/RecentsContent.kt`). After the back arrow, system back or the nearby
   button switched the screen, the new screen's headline gets the focus: the
   tapped control is gone by then (`headlineFocus`, 2.4.3).
+  Opened through the printed QR code (`https://hissi.app/app`), the app puts
+  the focus into the empty search field, whose label then says where one is.
 - **No drag-only interaction.** Favorites can be reordered by long-press
   drag; "Reihenfolge ändern" in the sort menu shows up/down arrow buttons in
   every row (single tap, reachable by keyboard; "Fertig" ends it, the star is
@@ -216,6 +218,8 @@ Unverified items are marked as such; please report what you find.
   focus back (`ui/ContentScreen.kt` `FavoritesContent`). Whether TalkBack
   follows that focus in touch mode is unverified on a device. Back from a
   search result, focus is not restored. 2.4.3.
+- The service-break sentence added to the alerts hint (FR21a) is read as
+  part of the switch's name; it is not checked with TalkBack on a device.
 
 **Input and targets**
 
