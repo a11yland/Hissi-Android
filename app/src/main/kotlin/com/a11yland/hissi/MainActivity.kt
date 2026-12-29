@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import com.a11yland.hissi.core.AppLink
 import com.a11yland.hissi.core.Palette
 import com.a11yland.hissi.core.WcagContrast
 import com.a11yland.hissi.ui.ContentScreen
@@ -30,14 +31,17 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_SHOW_NEARBY = "com.a11yland.hissi.SHOW_NEARBY"
     }
 
-    // Counts nearby requests so a repeated tap (same extra, singleTop
+    // Count the requests so a repeated one (same intent again through
     // onNewIntent) re-triggers the LaunchedEffect keyed on it.
     private var nearbyRequests by mutableStateOf(0)
+    private var searchRequests by mutableStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (intent?.getBooleanExtra(EXTRA_SHOW_NEARBY, false) == true) nearbyRequests++
+        // Only on a fresh start: after a rotation the activity still holds the
+        // intent it was started with, and the user has moved on since.
+        if (savedInstanceState == null) handle(intent)
         setContent {
             // Session-only appearance override, mirroring iOS AppAppearance:
             // resets to the system setting on every cold start by design —
@@ -61,6 +65,7 @@ class MainActivity : ComponentActivity() {
                         isDark = dark,
                         onToggleAppearance = { override = !dark },
                         nearbyRequests = nearbyRequests,
+                        searchRequests = searchRequests,
                     )
                 }
             }
@@ -69,7 +74,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_SHOW_NEARBY, false)) nearbyRequests++
+        handle(intent)
+    }
+
+    private fun handle(intent: Intent) {
+        when {
+            intent.getBooleanExtra(EXTRA_SHOW_NEARBY, false) -> nearbyRequests++
+            AppLink.opensSearch(intent.dataString) -> searchRequests++
+        }
     }
 }
 

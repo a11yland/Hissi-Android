@@ -120,6 +120,11 @@ comments in the catalog before bumping anything.
 - **`:app`** (`com.a11yland.hissi`, applicationId `com.a11yland.Hissi`):
   - `MainActivity`: maps the palette onto Material 3 light/dark colour
     schemes, session-only theme override, provides `LocalDarkTheme`.
+    Takes the public link `https://hissi.app/app` (printed QR codes; a
+    verified App Link, `AppLink` in `:core`) and opens the station search,
+    like iOS. Android verifies it against `/.well-known/assetlinks.json` in
+    Hissi-Web, which lists the app signing key and the upload key; a debug
+    build is not verified.
   - `data/`: `AppContainer` (hand-wired singletons, no DI framework; created in
     `HissiApplication`), DataStore-backed repositories (favorites, recents,
     onboarding, alerts), `FavoritesRefresher` (the single refresh path for app,
