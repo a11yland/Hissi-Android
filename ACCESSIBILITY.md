@@ -222,6 +222,8 @@ Unverified items are marked as such; please report what you find.
   focus back (`ui/ContentScreen.kt` `FavoritesContent`). Whether TalkBack
   follows that focus in touch mode is unverified on a device. Back from a
   search result, focus is not restored. 2.4.3.
+- The alerts hint is read as part of the switch's name; it is not checked with
+  TalkBack on a device.
 - The sheet behind the bell (FR28) and the live status (FR21) are not
   checked with TalkBack on a device: the sheet's title and the live status
   card's title as headings, the bell's three names, the focus moving to
