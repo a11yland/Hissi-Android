@@ -174,8 +174,9 @@
     <string name="live_status_title">Always see the status</string>
     <string name="live_status_hint">A notification shows how your favorites are doing, also on the lock screen. Checked about every 15 minutes.</string>
     <string name="live_status_start_trip">For 2h</string>
-    <string name="live_status_start_trip_spoken">For 2 hours</string>
+    <string name="live_status_start_trip_spoken">For 2 hours, show the status</string>
     <string name="live_status_start_permanent">Permanently</string>
+    <string name="live_status_start_permanent_spoken">Permanently show the status</string>
     <string name="live_status_running">Status is shown. %1$s</string>
     <string name="live_status_stop">Stop</string>
     <string name="live_status_denied">The status is a notification. Notifications are off – allow them in Settings.</string>

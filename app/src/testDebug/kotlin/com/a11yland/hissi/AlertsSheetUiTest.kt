@@ -48,7 +48,7 @@ class AlertsSheetUiTest : HissiUiTest() {
         compose.onNode(hasText(string(R.string.live_status_title)) and isHeading).assertExists()
         val trip = compose.onNode(hasContentDescription(string(R.string.live_status_start_trip_spoken)) and hasRole(Role.Button))
             .fetchSemanticsNode().boundsInRoot
-        val permanent = compose.onNode(hasText(string(R.string.live_status_start_permanent)) and hasRole(Role.Button))
+        val permanent = compose.onNode(hasContentDescription(string(R.string.live_status_start_permanent_spoken)) and hasRole(Role.Button))
             .fetchSemanticsNode().boundsInRoot
         assertEquals(trip.top, permanent.top)
         // The visible "2h" is not read out.
@@ -84,10 +84,10 @@ class AlertsSheetUiTest : HissiUiTest() {
         } else {
             compose.onNode(bell(R.string.notifications_title)).performClick()
         }
-        waitFor(hasText(string(R.string.live_status_start_permanent)))
+        waitFor(hasContentDescription(string(R.string.live_status_start_permanent_spoken)))
         val trip = compose.onNode(hasContentDescription(string(R.string.live_status_start_trip_spoken)) and hasRole(Role.Button))
             .fetchSemanticsNode()
-        val permanent = compose.onNode(hasText(string(R.string.live_status_start_permanent)) and hasRole(Role.Button))
+        val permanent = compose.onNode(hasContentDescription(string(R.string.live_status_start_permanent_spoken)) and hasRole(Role.Button))
             .fetchSemanticsNode()
         assertEquals(trip.positionInRoot.x, permanent.positionInRoot.x)
         assertTrue(trip.positionInRoot.y + trip.size.height <= permanent.positionInRoot.y)
@@ -97,7 +97,7 @@ class AlertsSheetUiTest : HissiUiTest() {
     @Test
     fun thePermanentLiveStatusRunsWithoutAnEndTime() = launch(favorites = true) {
         openSheet()
-        compose.onNode(hasText(string(R.string.live_status_start_permanent)) and hasRole(Role.Button))
+        compose.onNode(hasContentDescription(string(R.string.live_status_start_permanent_spoken)) and hasRole(Role.Button))
             .performScrollTo().performClick()
         waitFor(hasText(string(R.string.live_status_ends_when_stopped), substring = true))
         val session = app.container.liveStatus.session.value

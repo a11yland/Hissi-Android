@@ -231,7 +231,8 @@ Unverified items are marked as such; please report what you find.
   live status notification, its "Beenden" action and the Live Update chip
   (Android 16). "Nur bei Änderungen melden" is the name of a switch,
   not a heading.
-- The live status button shows "Für 2h", its name is "Für 2 Stunden". Whether Voice Access finds it by the visible "2h" is not
+- The live status button shows "Für 2h", its name is "Für 2 Stunden
+  den Status anzeigen". Whether Voice Access finds it by the visible "2h" is not
   checked on a device; the number overlay always works. 2.5.3.
 
 - The Play In-App Review dialog is Google's UI and shows at Google's

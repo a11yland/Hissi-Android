@@ -180,8 +180,9 @@
     <string name="live_status_title">Status immer sehen</string>
     <string name="live_status_hint">Eine Mitteilung zeigt den Stand deiner Favoriten, auch im Sperrbildschirm. Geprüft etwa alle 15 Minuten.</string>
     <string name="live_status_start_trip">Für 2h</string>
-    <string name="live_status_start_trip_spoken">Für 2 Stunden</string>
+    <string name="live_status_start_trip_spoken">Für 2 Stunden den Status anzeigen</string>
     <string name="live_status_start_permanent">Dauerhaft</string>
+    <string name="live_status_start_permanent_spoken">Dauerhaft den Status anzeigen</string>
     <string name="live_status_running">Status wird angezeigt. %1$s</string>
     <string name="live_status_stop">Beenden</string>
     <string name="live_status_denied">Der Status ist eine Mitteilung. Benachrichtigungen sind deaktiviert – erlaube sie in den Einstellungen.</string>

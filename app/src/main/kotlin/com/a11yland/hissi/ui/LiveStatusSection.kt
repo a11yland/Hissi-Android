@@ -180,7 +180,8 @@ private fun StartButtons(startFocus: FocusRequester, onStart: (LiveStatusMode) -
             contentPadding = padding,
             modifier = modifier.focusRequester(startFocus),
         ) {
-            // "2h" is for the eye only; a screen reader gets the word.
+            // Read without the card's title, so the name says what starts;
+            // "2h" is for the eye only.
             val spoken = stringResource(R.string.live_status_start_trip_spoken)
             Text(
                 stringResource(R.string.live_status_start_trip),
@@ -195,7 +196,12 @@ private fun StartButtons(startFocus: FocusRequester, onStart: (LiveStatusMode) -
             contentPadding = padding,
             modifier = modifier,
         ) {
-            Text(stringResource(R.string.live_status_start_permanent), textAlign = TextAlign.Center)
+            val spoken = stringResource(R.string.live_status_start_permanent_spoken)
+            Text(
+                stringResource(R.string.live_status_start_permanent),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+            )
         }
     }
     val words = listOf(R.string.live_status_start_trip, R.string.live_status_start_permanent)
