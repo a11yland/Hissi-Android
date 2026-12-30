@@ -232,6 +232,9 @@ Unverified items are marked as such; please report what you find.
   (Android 16). "Dauerhaft" is the name of a switch, not a heading.
   Neither is whether "Dauerhaft aktivieren" (live status) and the switch
   "Dauerhaft" below it are told apart by ear.
+- The live status button shows "Für 2h aktivieren", its name is "Für 2 Stunden
+  aktivieren". Whether Voice Access finds it by the visible "2h" is not
+  checked on a device; the number overlay always works. 2.5.3.
 
 - The Play In-App Review dialog is Google's UI and shows at Google's
   discretion; whether TalkBack and Switch Access handle it is unverified on a

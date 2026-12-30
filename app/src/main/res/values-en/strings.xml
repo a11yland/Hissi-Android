@@ -173,7 +173,8 @@
     <string name="alerts_bell_live_status">Live status running</string>
     <string name="live_status_title">Live status</string>
     <string name="live_status_hint">Shows your favorites as a notification, also on the lock screen, and reports changes – checked about every 15 minutes.</string>
-    <string name="live_status_start_trip">Turn on for 2 hours</string>
+    <string name="live_status_start_trip">Turn on for 2h</string>
+    <string name="live_status_start_trip_spoken">Turn on for 2 hours</string>
     <string name="live_status_start_permanent">Turn on permanently</string>
     <string name="live_status_running">Live status running. %1$s</string>
     <string name="live_status_stop">Stop</string>

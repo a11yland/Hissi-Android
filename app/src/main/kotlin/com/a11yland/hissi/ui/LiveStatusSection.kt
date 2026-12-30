@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -178,7 +180,13 @@ private fun StartButtons(startFocus: FocusRequester, onStart: (LiveStatusMode) -
             contentPadding = padding,
             modifier = modifier.focusRequester(startFocus),
         ) {
-            Text(stringResource(R.string.live_status_start_trip), textAlign = TextAlign.Center)
+            // "2h" is for the eye only; a screen reader gets the word.
+            val spoken = stringResource(R.string.live_status_start_trip_spoken)
+            Text(
+                stringResource(R.string.live_status_start_trip),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+            )
         }
     }
     val permanent = @Composable { modifier: Modifier ->

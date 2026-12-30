@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
 // lifetime.
 @Serializable
 enum class LiveStatusMode {
-    // "Für 2 Stunden aktivieren": runs until a fixed end time.
+    // "Für 2h aktivieren": runs until a fixed end time.
     TRIP,
 
     // "Dauerhaft aktivieren": runs until the user stops it. Android only —

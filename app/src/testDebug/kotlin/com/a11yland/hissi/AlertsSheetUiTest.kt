@@ -46,11 +46,13 @@ class AlertsSheetUiTest : HissiUiTest() {
         openSheet()
 
         compose.onNode(hasText(string(R.string.live_status_title)) and isHeading).assertExists()
-        val trip = compose.onNode(hasText(string(R.string.live_status_start_trip)) and hasRole(Role.Button))
+        val trip = compose.onNode(hasContentDescription(string(R.string.live_status_start_trip_spoken)) and hasRole(Role.Button))
             .fetchSemanticsNode().boundsInRoot
         val permanent = compose.onNode(hasText(string(R.string.live_status_start_permanent)) and hasRole(Role.Button))
             .fetchSemanticsNode().boundsInRoot
         assertEquals(trip.top, permanent.top)
+        // The visible "2h" is not read out.
+        compose.onNode(hasText(string(R.string.live_status_start_trip))).assertDoesNotExist()
         assertEquals(trip.height, permanent.height)
         assertTrue(trip.right < permanent.left)
         // The live status comes first, the standing alerts below it (FR28).
@@ -83,7 +85,7 @@ class AlertsSheetUiTest : HissiUiTest() {
             compose.onNode(bell(R.string.notifications_title)).performClick()
         }
         waitFor(hasText(string(R.string.live_status_start_permanent)))
-        val trip = compose.onNode(hasText(string(R.string.live_status_start_trip)) and hasRole(Role.Button))
+        val trip = compose.onNode(hasContentDescription(string(R.string.live_status_start_trip_spoken)) and hasRole(Role.Button))
             .fetchSemanticsNode()
         val permanent = compose.onNode(hasText(string(R.string.live_status_start_permanent)) and hasRole(Role.Button))
             .fetchSemanticsNode()
@@ -108,7 +110,7 @@ class AlertsSheetUiTest : HissiUiTest() {
     @Test
     fun startingAndStoppingTheLiveStatusShowsInTheCardAndOnTheBell() = launch(favorites = true) {
         openSheet()
-        val start = hasText(string(R.string.live_status_start_trip)) and hasRole(Role.Button)
+        val start = hasContentDescription(string(R.string.live_status_start_trip_spoken)) and hasRole(Role.Button)
         val stop = hasText(string(R.string.live_status_stop)) and hasRole(Role.Button)
 
         compose.onNode(start).performScrollTo().performClick()

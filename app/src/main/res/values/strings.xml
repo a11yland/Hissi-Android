@@ -179,7 +179,8 @@
     <string name="alerts_bell_live_status">Live-Status läuft</string>
     <string name="live_status_title">Live-Status</string>
     <string name="live_status_hint">Zeigt deine Favoriten als Mitteilung, auch auf dem Sperrbildschirm, und meldet Änderungen – geprüft etwa alle 15 Minuten.</string>
-    <string name="live_status_start_trip">Für 2 Stunden aktivieren</string>
+    <string name="live_status_start_trip">Für 2h aktivieren</string>
+    <string name="live_status_start_trip_spoken">Für 2 Stunden aktivieren</string>
     <string name="live_status_start_permanent">Dauerhaft aktivieren</string>
     <string name="live_status_running">Live-Status läuft. %1$s</string>
     <string name="live_status_stop">Beenden</string>
