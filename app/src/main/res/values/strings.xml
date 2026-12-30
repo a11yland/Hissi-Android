@@ -165,7 +165,7 @@
 
     <string name="notifications_title">Benachrichtigungen</string>
     <string name="alerts_title">Störungsalarme</string>
-    <string name="alerts_hint">Meldet, wenn ein Favorit ausfällt oder wieder läuft – geprüft etwa alle 30 Minuten. In den Nächten auf Montag bis Freitag bleibt es von 0 bis 5 Uhr still.</string>
+    <string name="alerts_hint">Meldet dauerhaft alle 30 Minuten Störungen oder Entwarnungen.</string>
     <string name="alerts_denied">Benachrichtigungen sind deaktiviert – erlaube sie in den Einstellungen.</string>
     <string name="alerts_battery_hint">Damit Alarme zuverlässig ankommen, nimm Hissi von der Akku-Optimierung aus.</string>
     <string name="alerts_battery_open">Akku-Optimierung öffnen</string>
@@ -178,7 +178,7 @@
     <string name="alerts_bell_on">Störungsalarme an</string>
     <string name="alerts_bell_live_status">Live-Status läuft</string>
     <string name="live_status_title">Live-Status</string>
-    <string name="live_status_hint">Zeigt deine Favoriten als Mitteilung, auch auf dem Sperrbildschirm, und meldet Änderungen – geprüft etwa alle 15 Minuten.</string>
+    <string name="live_status_hint">Benachrichtigungen alle 15 Minuten im Sperrbildschirm.</string>
     <string name="live_status_start_trip">Für 2h aktivieren</string>
     <string name="live_status_start_trip_spoken">Für 2 Stunden aktivieren</string>
     <string name="live_status_start_permanent">Dauerhaft aktivieren</string>

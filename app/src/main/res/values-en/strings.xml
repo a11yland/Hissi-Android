@@ -159,7 +159,7 @@
 
     <string name="notifications_title">Notifications</string>
     <string name="alerts_title">Disruption alerts</string>
-    <string name="alerts_hint">Notifies you when a favorite goes out of service or is back – checked about every 30 minutes. On the nights to Monday through Friday it stays quiet from 0 to 5 a.m.</string>
+    <string name="alerts_hint">Permanently reports disruptions or all-clears every 30 minutes.</string>
     <string name="alerts_denied">Notifications are off – allow them in Settings.</string>
     <string name="alerts_battery_hint">For alerts to arrive reliably, exempt Hissi from battery optimization.</string>
     <string name="alerts_battery_open">Open battery settings</string>
@@ -172,7 +172,7 @@
     <string name="alerts_bell_on">Disruption alerts on</string>
     <string name="alerts_bell_live_status">Live status running</string>
     <string name="live_status_title">Live status</string>
-    <string name="live_status_hint">Shows your favorites as a notification, also on the lock screen, and reports changes – checked about every 15 minutes.</string>
+    <string name="live_status_hint">Notifications every 15 minutes on the lock screen.</string>
     <string name="live_status_start_trip">Turn on for 2h</string>
     <string name="live_status_start_trip_spoken">Turn on for 2 hours</string>
     <string name="live_status_start_permanent">Turn on permanently</string>
