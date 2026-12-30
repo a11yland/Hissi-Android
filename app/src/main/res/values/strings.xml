@@ -165,7 +165,7 @@
 
     <string name="notifications_title">Benachrichtigungen</string>
     <string name="alerts_title">Störungsalarme</string>
-    <string name="alerts_hint">Meldet dauerhaft alle 30 Minuten Störungen oder Entwarnungen.</string>
+    <string name="alerts_hint">Meldet, wenn ein Favorit ausfällt oder wieder läuft. Geprüft etwa alle 30 Minuten, Montag bis Freitag von 0 bis 5 Uhr still.</string>
     <string name="alerts_denied">Benachrichtigungen sind deaktiviert – erlaube sie in den Einstellungen.</string>
     <string name="alerts_battery_hint">Damit Alarme zuverlässig ankommen, nimm Hissi von der Akku-Optimierung aus.</string>
     <string name="alerts_battery_open">Akku-Optimierung öffnen</string>
@@ -174,17 +174,17 @@
     <string name="alerts_oem_guide_url">https://hissi.app/support/android/#%1$s</string>
     <string name="alerts_oem_open">App-Infos öffnen</string>
     <string name="alerts_oem_hide">Ausblenden</string>
-    <string name="alerts_standing_title">Dauerhaft</string>
+    <string name="alerts_standing_title">Nur bei Änderungen melden</string>
     <string name="alerts_bell_on">Störungsalarme an</string>
     <string name="alerts_bell_live_status">Live-Status läuft</string>
-    <string name="live_status_title">Live-Status</string>
-    <string name="live_status_hint">Benachrichtigungen alle 15 Minuten im Sperrbildschirm.</string>
-    <string name="live_status_start_trip">Für 2h aktivieren</string>
-    <string name="live_status_start_trip_spoken">Für 2 Stunden aktivieren</string>
-    <string name="live_status_start_permanent">Dauerhaft aktivieren</string>
-    <string name="live_status_running">Live-Status läuft. %1$s</string>
+    <string name="live_status_title">Status immer sehen</string>
+    <string name="live_status_hint">Eine Mitteilung zeigt den Stand deiner Favoriten, auch im Sperrbildschirm. Geprüft etwa alle 15 Minuten.</string>
+    <string name="live_status_start_trip">Für 2h</string>
+    <string name="live_status_start_trip_spoken">Für 2 Stunden</string>
+    <string name="live_status_start_permanent">Dauerhaft</string>
+    <string name="live_status_running">Status wird angezeigt. %1$s</string>
     <string name="live_status_stop">Beenden</string>
-    <string name="live_status_denied">Der Live-Status ist eine Mitteilung. Benachrichtigungen sind deaktiviert – erlaube sie in den Einstellungen.</string>
+    <string name="live_status_denied">Der Status ist eine Mitteilung. Benachrichtigungen sind deaktiviert – erlaube sie in den Einstellungen.</string>
     <string name="live_status_channel">Live-Status</string>
     <string name="live_status_checked">Stand %1$s</string>
     <string name="live_status_checked_outdated">Stand %1$s, möglicherweise veraltet</string>

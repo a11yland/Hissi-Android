@@ -61,7 +61,7 @@ class AlertsSheetUiTest : HissiUiTest() {
         checkScreen()
     }
 
-    // Half the width does not hold "aktivieren" any more: no word is broken,
+    // Half the width does not hold "Dauerhaft" any more: no word is broken,
     // the buttons go below each other.
     @Test
     @Config(qualifiers = "de-w320dp-h891dp-port")
@@ -115,7 +115,7 @@ class AlertsSheetUiTest : HissiUiTest() {
 
         compose.onNode(start).performScrollTo().performClick()
         waitFor(stop)
-        waitFor(hasText(string(R.string.alerts_bell_live_status), substring = true))
+        waitFor(hasText(string(R.string.live_status_running, "").trim(), substring = true))
         assertNotNull(app.container.liveStatus.session.value)
         compose.onNode(bell(R.string.alerts_bell_live_status)).assertExists()
         checkScreen()

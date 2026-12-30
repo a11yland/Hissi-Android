@@ -229,11 +229,9 @@ Unverified items are marked as such; please report what you find.
   card's title as headings, the bell's three names, the focus moving to
   "Beenden" after a start and back after a stop, and how TalkBack reads the
   live status notification, its "Beenden" action and the Live Update chip
-  (Android 16). "Dauerhaft" is the name of a switch, not a heading.
-  Neither is whether "Dauerhaft aktivieren" (live status) and the switch
-  "Dauerhaft" below it are told apart by ear.
-- The live status button shows "Für 2h aktivieren", its name is "Für 2 Stunden
-  aktivieren". Whether Voice Access finds it by the visible "2h" is not
+  (Android 16). "Nur bei Änderungen melden" is the name of a switch,
+  not a heading.
+- The live status button shows "Für 2h", its name is "Für 2 Stunden". Whether Voice Access finds it by the visible "2h" is not
   checked on a device; the number overlay always works. 2.5.3.
 
 - The Play In-App Review dialog is Google's UI and shows at Google's

@@ -141,7 +141,7 @@ fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
             }
         }
         // The whole row is the switch: one element with the title and hint as
-        // its name ("Dauerhaft, …, Ein, Schalter") and one big target,
+        // its name ("Nur bei Änderungen melden, …, Ein, Schalter") and one big target,
         // instead of a bare switch next to a text TalkBack reads separately.
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -161,8 +161,8 @@ fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                // "Dauerhaft": the sheet's title says what, this card how
-                // long (FR28).
+                // Named by what sets it apart from the live status above:
+                // nothing shows until something changes (FR28).
                 Text(
                     stringResource(R.string.alerts_standing_title),
                     style = MaterialTheme.typography.titleSmall,

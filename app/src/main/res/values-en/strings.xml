@@ -159,7 +159,7 @@
 
     <string name="notifications_title">Notifications</string>
     <string name="alerts_title">Disruption alerts</string>
-    <string name="alerts_hint">Permanently reports disruptions or all-clears every 30 minutes.</string>
+    <string name="alerts_hint">Reports when a favorite breaks down or works again. Checked about every 30 minutes, quiet Monday to Friday from 0 to 5 a.m.</string>
     <string name="alerts_denied">Notifications are off – allow them in Settings.</string>
     <string name="alerts_battery_hint">For alerts to arrive reliably, exempt Hissi from battery optimization.</string>
     <string name="alerts_battery_open">Open battery settings</string>
@@ -168,17 +168,17 @@
     <string name="alerts_oem_guide_url">https://hissi.app/en/support/android/#%1$s</string>
     <string name="alerts_oem_open">Open App info</string>
     <string name="alerts_oem_hide">Hide</string>
-    <string name="alerts_standing_title">Permanent</string>
+    <string name="alerts_standing_title">Only report changes</string>
     <string name="alerts_bell_on">Disruption alerts on</string>
     <string name="alerts_bell_live_status">Live status running</string>
-    <string name="live_status_title">Live status</string>
-    <string name="live_status_hint">Notifications every 15 minutes on the lock screen.</string>
-    <string name="live_status_start_trip">Turn on for 2h</string>
-    <string name="live_status_start_trip_spoken">Turn on for 2 hours</string>
-    <string name="live_status_start_permanent">Turn on permanently</string>
-    <string name="live_status_running">Live status running. %1$s</string>
+    <string name="live_status_title">Always see the status</string>
+    <string name="live_status_hint">A notification shows how your favorites are doing, also on the lock screen. Checked about every 15 minutes.</string>
+    <string name="live_status_start_trip">For 2h</string>
+    <string name="live_status_start_trip_spoken">For 2 hours</string>
+    <string name="live_status_start_permanent">Permanently</string>
+    <string name="live_status_running">Status is shown. %1$s</string>
     <string name="live_status_stop">Stop</string>
-    <string name="live_status_denied">The live status is a notification. Notifications are off – allow them in Settings.</string>
+    <string name="live_status_denied">The status is a notification. Notifications are off – allow them in Settings.</string>
     <string name="live_status_channel">Live status</string>
     <string name="live_status_checked">As of %1$s</string>
     <string name="live_status_checked_outdated">As of %1$s, possibly outdated</string>

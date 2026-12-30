@@ -188,10 +188,10 @@ comments in the catalog before bumping anything.
     stay silent, so a change is announced once; both workers move the alert
     baseline, one check at a time (`AlertsRepository.withBaseline`), and it is
     written atomically. Behind the bell
-    (`AlertsSheet`): "Benachrichtigungen" with the cards "Live-Status"
+    (`AlertsSheet`): "Benachrichtigungen" with the cards "Status immer sehen"
     (`ui/LiveStatusSection.kt`: for two hours, or permanently until the user
     stops it — Android only, quiet in the service break and no Live Update)
-    and "Dauerhaft"; the bell has three states (FR28). The hints under the
+    and "Nur bei Änderungen melden" (standing alerts); the bell has three states (FR28). The hints under the
     alerts toggle (`ui/AlertsSection.kt`) follow `AlertsHint` in `:core`;
     devices of an `OemFamily` are pointed to the guide on hissi.app
     (`alerts_oem_guide_url`, anchor per family — permanent paths).

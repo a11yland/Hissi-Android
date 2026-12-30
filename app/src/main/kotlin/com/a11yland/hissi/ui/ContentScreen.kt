@@ -1360,8 +1360,8 @@ private fun RefreshFailureCard(notice: RefreshFailureNotice) {
 }
 
 // Alerts and live status behind the bell (FR28) — the counterpart of the iOS
-// AlertsSheet: the title and two cards, "Live-Status" and "Dauerhaft"
-// (standing alerts), sized to their content. Scrollable for the
+// AlertsSheet: the title and two cards, "Status immer sehen" (live
+// status) and "Nur bei Änderungen melden" (standing alerts), sized to their content. Scrollable for the
 // heights they do not fit (landscape, large font).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
