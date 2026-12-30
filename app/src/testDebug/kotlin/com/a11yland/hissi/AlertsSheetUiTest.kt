@@ -14,6 +14,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 // The sheet behind the bell (FR28): its title, the standing alerts as one
 // switch whose name is the title and the hint, and the live status card.
@@ -54,6 +56,39 @@ class AlertsSheetUiTest : HissiUiTest() {
         // The live status comes first, the standing alerts below it (FR28).
         val toggle = compose.onNode(isToggleable() and hasRole(Role.Switch)).fetchSemanticsNode().boundsInRoot
         assertTrue(trip.bottom < toggle.top)
+        checkScreen()
+    }
+
+    // Half the width does not hold "aktivieren" any more: no word is broken,
+    // the buttons go below each other.
+    @Test
+    @Config(qualifiers = "de-w320dp-h891dp-port")
+    fun withALargeFontTheStartButtonsStack() {
+        RuntimeEnvironment.setFontScale(2f)
+        launch(favorites = true) { assertStartButtonsStack() }
+    }
+
+    @Test
+    @Config(qualifiers = "de-w240dp-h891dp-port")
+    fun inANarrowWindowTheStartButtonsStack() = launch(favorites = true) { assertStartButtonsStack() }
+
+    private fun assertStartButtonsStack() {
+        // The narrow app bar moves the bell into its menu.
+        waitForFavorites()
+        if (compose.onAllNodes(bell(R.string.notifications_title)).fetchSemanticsNodes().isEmpty()) {
+            compose.onNode(hasContentDescription(string(R.string.more_options))).performClick()
+            waitFor(hasText(string(R.string.notifications_title)))
+            compose.onNode(hasText(string(R.string.notifications_title))).performClick()
+        } else {
+            compose.onNode(bell(R.string.notifications_title)).performClick()
+        }
+        waitFor(hasText(string(R.string.live_status_start_permanent)))
+        val trip = compose.onNode(hasText(string(R.string.live_status_start_trip)) and hasRole(Role.Button))
+            .fetchSemanticsNode()
+        val permanent = compose.onNode(hasText(string(R.string.live_status_start_permanent)) and hasRole(Role.Button))
+            .fetchSemanticsNode()
+        assertEquals(trip.positionInRoot.x, permanent.positionInRoot.x)
+        assertTrue(trip.positionInRoot.y + trip.size.height <= permanent.positionInRoot.y)
         checkScreen()
     }
 

@@ -10,6 +10,7 @@ import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -164,12 +166,12 @@ fun LiveStatusSection(
     }
 }
 
-// Side by side, equally wide and tall; the labels may take two lines. With a
-// large font half the width no longer holds the longest word, so the buttons
-// go below each other.
+// Side by side, equally wide and tall; the labels may take two lines. Where half
+// the width does not hold the longest word (large font, narrow window), the
+// buttons go below each other instead of breaking a word.
 @Composable
 private fun StartButtons(startFocus: FocusRequester, onStart: (LiveStatusMode) -> Unit) {
-    val padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    val padding = PaddingValues(horizontal = BUTTON_PADDING, vertical = 8.dp)
     val trip = @Composable { modifier: Modifier ->
         Button(
             onClick = { onStart(LiveStatusMode.TRIP) },
@@ -188,23 +190,35 @@ private fun StartButtons(startFocus: FocusRequester, onStart: (LiveStatusMode) -
             Text(stringResource(R.string.live_status_start_permanent), textAlign = TextAlign.Center)
         }
     }
-    if (LocalDensity.current.fontScale > MAX_FONT_SCALE_SIDE_BY_SIDE) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            trip(Modifier.fillMaxWidth())
-            permanent(Modifier.fillMaxWidth())
-        }
-    } else {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.height(IntrinsicSize.Min),
-        ) {
-            trip(Modifier.weight(1f).fillMaxHeight())
-            permanent(Modifier.weight(1f).fillMaxHeight())
+    val words = listOf(R.string.live_status_start_trip, R.string.live_status_start_permanent)
+        .flatMap { stringResource(it).split(' ') }
+    val measurer = rememberTextMeasurer()
+    // The style Material gives button labels.
+    val style = MaterialTheme.typography.labelLarge
+    val longestWord = with(LocalDensity.current) {
+        words.maxOf { measurer.measure(it, style, softWrap = false).size.width }.toDp()
+    }
+    BoxWithConstraints {
+        val labelWidth = (maxWidth - BUTTON_GAP) / 2 - BUTTON_PADDING * 2
+        if (longestWord > labelWidth) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                trip(Modifier.fillMaxWidth())
+                permanent(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP),
+                modifier = Modifier.height(IntrinsicSize.Min),
+            ) {
+                trip(Modifier.weight(1f).fillMaxHeight())
+                permanent(Modifier.weight(1f).fillMaxHeight())
+            }
         }
     }
 }
 
-private const val MAX_FONT_SCALE_SIDE_BY_SIDE = 1.3f
+private val BUTTON_PADDING = 12.dp
+private val BUTTON_GAP = 8.dp
 
 internal fun openNotificationSettings(context: Context) {
     runCatching {
