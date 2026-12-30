@@ -79,7 +79,7 @@ class FavoritesUiTest : HissiUiTest() {
             R.string.sort,
             R.string.action_refresh,
             R.string.appearance_dark,
-            R.string.alerts_title,
+            R.string.notifications_title,
             // Icon only in the app bar; the name is the former button text.
             R.string.nearby_show,
         ).forEach { label ->
@@ -187,12 +187,12 @@ class FavoritesUiTest : HissiUiTest() {
             compose.onNode(button(label)).assertHasClickAction()
         }
         compose.onAllNodes(button(R.string.appearance_dark)).assertCountEquals(0)
-        compose.onAllNodes(button(R.string.alerts_title)).assertCountEquals(0)
+        compose.onAllNodes(button(R.string.notifications_title)).assertCountEquals(0)
 
         compose.onNode(button(R.string.more_options)).performClick()
         waitFor(hasText(string(R.string.appearance_dark)))
         checkScreen()
-        compose.onNode(hasText(string(R.string.alerts_title))).performClick()
+        compose.onNode(hasText(string(R.string.notifications_title))).performClick()
         waitFor(hasText(string(R.string.alerts_standing_title)) and hasText(string(R.string.alerts_hint)))
     }
 
@@ -201,7 +201,7 @@ class FavoritesUiTest : HissiUiTest() {
         waitFor(hasText(string(R.string.title_favorites)))
         checkScreen()
         compose.onAllNodesWithContentDescription(string(R.string.action_refresh)).assertCountEquals(0)
-        compose.onAllNodesWithContentDescription(string(R.string.alerts_title)).assertCountEquals(0)
+        compose.onAllNodesWithContentDescription(string(R.string.notifications_title)).assertCountEquals(0)
     }
 
     private fun button(@StringRes label: Int) =

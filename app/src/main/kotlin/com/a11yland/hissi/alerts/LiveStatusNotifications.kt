@@ -13,7 +13,6 @@ import androidx.core.app.NotificationManagerCompat
 import com.a11yland.hissi.MainActivity
 import com.a11yland.hissi.R
 import com.a11yland.hissi.core.ElevatorSummary
-import com.a11yland.hissi.core.LiveStatusMode
 import com.a11yland.hissi.core.LiveStatusPhase
 import com.a11yland.hissi.core.LiveStatusSession
 import com.a11yland.hissi.core.LiveStatusState
@@ -22,7 +21,8 @@ import java.util.Date
 // The live status as the user sees it (FR21): one ongoing notification with
 // the overall status and the most urgent favorites. From Android 16 it asks
 // to be a Live Update, which wants a standard style, no custom layout, no
-// colorization and a way to stop it; where the user turns the promotion off,
+// colorization and a way to stop it — only the one with an end time: a Live
+// Update is for something with an end, not for a chip that never goes; where the user turns the promotion off,
 // and below Android 16, it is an ordinary ongoing notification. A channel of
 // its own, silent: the alert on a change comes from AlertNotifications.
 object LiveStatusNotifications {
@@ -69,7 +69,7 @@ object LiveStatusNotifications {
             // the next check would bring it back. Dismissing it stops it.
             .setDeleteIntent(stop)
             .setOngoing(true)
-            .setRequestPromotedOngoing(true)
+            .setRequestPromotedOngoing(session.endsAtEpochMillis != null)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -77,7 +77,9 @@ object LiveStatusNotifications {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             // The end needs no running app: Android removes the notification
             // at the end time (FR21b).
-            .setTimeoutAfter((session.endsAtEpochMillis - nowEpochMillis).coerceAtLeast(1L))
+            .apply {
+                session.endsAtEpochMillis?.let { setTimeoutAfter((it - nowEpochMillis).coerceAtLeast(1L)) }
+            }
             .build()
         try {
             manager.notify(NOTIFICATION_ID, notification)
@@ -166,13 +168,8 @@ internal fun liveStatusCheckLine(
 }
 
 internal fun liveStatusEndLine(resources: Resources, session: LiveStatusSession, time: (Long) -> String): String =
-    resources.getString(
-        when (session.mode) {
-            LiveStatusMode.TRIP -> R.string.live_status_ends_at
-            LiveStatusMode.UNTIL_REPAIRED -> R.string.live_status_ends_when_repaired
-        },
-        time(session.endsAtEpochMillis),
-    )
+    session.endsAtEpochMillis?.let { resources.getString(R.string.live_status_ends_at, time(it)) }
+        ?: resources.getString(R.string.live_status_ends_when_stopped)
 
 // The expanded text: one line per affected favorite, station first, then
 // the check time and the end.

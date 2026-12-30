@@ -1,5 +1,6 @@
 package com.a11yland.hissi.core
 
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -24,40 +25,41 @@ class LiveStatusTest {
     )
 
     private fun trip() = LiveStatusSession(LiveStatusMode.TRIP, start)
-    private fun untilRepaired() = LiveStatusSession(LiveStatusMode.UNTIL_REPAIRED, start)
+    private fun permanent() = LiveStatusSession(LiveStatusMode.PERMANENT, start)
+    private val tripEnd = start + 2.hours.inWholeMilliseconds
 
     @Test
-    fun aTripEndsAfterTwoHoursAndUntilRepairedAfterEightAtTheLatest() {
-        assertEquals(start + 2.hours.inWholeMilliseconds, trip().endsAtEpochMillis)
-        assertEquals(start + 8.hours.inWholeMilliseconds, untilRepaired().endsAtEpochMillis)
+    fun aTripEndsAfterTwoHoursAndThePermanentOneHasNoEnd() {
+        assertEquals(tripEnd, trip().endsAtEpochMillis)
+        assertNull(permanent().endsAtEpochMillis)
     }
 
     @Test
     fun aTripRunsUntilItsEndWhateverTheStatus() {
         val allWorking = LiveStatusState.of(listOf(elevator("a", true)))
-        assertFalse(LiveStatusRules.shouldEnd(trip(), allWorking, trip().endsAtEpochMillis - 1))
-        assertTrue(LiveStatusRules.shouldEnd(trip(), allWorking, trip().endsAtEpochMillis))
+        assertFalse(LiveStatusRules.shouldEnd(trip(), allWorking, tripEnd - 1))
+        assertTrue(LiveStatusRules.shouldEnd(trip(), allWorking, tripEnd))
     }
 
     @Test
-    fun untilRepairedEndsOnceNothingIsBroken() {
-        val broken = LiveStatusState.of(listOf(elevator("a", false), elevator("b", true)))
-        val repaired = LiveStatusState.of(listOf(elevator("a", true), elevator("b", true)))
-        assertFalse(LiveStatusRules.shouldEnd(untilRepaired(), broken, start + 1))
-        assertTrue(LiveStatusRules.shouldEnd(untilRepaired(), repaired, start + 1))
+    fun thePermanentOneRunsOnWhateverTheStatus() {
+        val muchLater = start + 1000.hours.inWholeMilliseconds
+        for (isWorking in listOf(true, false, null)) {
+            val state = LiveStatusState.of(listOf(elevator("a", isWorking)))
+            assertFalse(LiveStatusRules.shouldEnd(permanent(), state, muchLater))
+        }
+        assertTrue(LiveStatusRules.shouldEnd(permanent(), LiveStatusState.of(emptyList()), start))
     }
 
-    // Unknown is not good news: the live status keeps waiting.
+    // 2026-12-30 is a Wednesday: 02:00 in Berlin lies in the service break,
+    // 05:00 no longer does.
     @Test
-    fun untilRepairedKeepsRunningWhileAStatusIsUnknown() {
-        val unknown = LiveStatusState.of(listOf(elevator("a", null), elevator("b", true)))
-        assertFalse(LiveStatusRules.shouldEnd(untilRepaired(), unknown, start + 1))
-    }
-
-    @Test
-    fun untilRepairedEndsAfterEightHoursEvenIfStillBroken() {
-        val broken = LiveStatusState.of(listOf(elevator("a", false)))
-        assertTrue(LiveStatusRules.shouldEnd(untilRepaired(), broken, untilRepaired().endsAtEpochMillis))
+    fun onlyThePermanentOneIsQuietInTheServiceBreak() {
+        val night = Instant.parse("2026-12-30T01:00:00Z")
+        val morning = Instant.parse("2026-12-30T04:00:00Z")
+        assertTrue(LiveStatusRules.alertsAt(LiveStatusMode.TRIP, night))
+        assertFalse(LiveStatusRules.alertsAt(LiveStatusMode.PERMANENT, night))
+        assertTrue(LiveStatusRules.alertsAt(LiveStatusMode.PERMANENT, morning))
     }
 
     @Test
@@ -66,13 +68,9 @@ class LiveStatusTest {
     }
 
     @Test
-    fun untilRepairedStartsOnlyWhileSomethingIsBroken() {
-        val working = listOf(elevator("a", true), elevator("b", null))
-        val broken = working + elevator("c", false)
-        assertFalse(LiveStatusRules.canStart(LiveStatusMode.UNTIL_REPAIRED, working))
-        assertTrue(LiveStatusRules.canStart(LiveStatusMode.UNTIL_REPAIRED, broken))
-        assertTrue(LiveStatusRules.canStart(LiveStatusMode.TRIP, working))
-        assertFalse(LiveStatusRules.canStart(LiveStatusMode.TRIP, emptyList()))
+    fun itStartsOnlyWithFavorites() {
+        assertTrue(LiveStatusRules.canStart(listOf(elevator("a", true))))
+        assertFalse(LiveStatusRules.canStart(emptyList()))
     }
 
     @Test
@@ -124,6 +122,6 @@ class LiveStatusTest {
     @Test
     fun afterTheEndThePhaseIsEnded() {
         val state = LiveStatusState.of(listOf(elevator("a", false)))
-        assertEquals(LiveStatusPhase.ENDED, LiveStatusRules.phase(trip(), state, trip().endsAtEpochMillis))
+        assertEquals(LiveStatusPhase.ENDED, LiveStatusRules.phase(trip(), state, tripEnd))
     }
 }
