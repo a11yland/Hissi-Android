@@ -177,7 +177,7 @@ comments in the catalog before bumping anything.
     baseline-keeping in the service break, FR21a) and
     `AlertNotifications` (one channel, one notification). The live status
     (FR21): `LiveStatusRepository` in `data/` holds the session and schedules
-    `LiveStatusWorker` (every 15 min, alerts at night too, no foreground
+    `LiveStatusWorker` (every 15 min, for two hours at night too, no foreground
     service); `LiveStatusNotifications` posts the ongoing notification (Live
     Update from Android 16, removed by Android at the end time) and sets the
     alarm that redraws it as "möglicherweise veraltet"; `LiveStatusReceiver`
@@ -188,8 +188,10 @@ comments in the catalog before bumping anything.
     stay silent, so a change is announced once; both workers move the alert
     baseline, one check at a time (`AlertsRepository.withBaseline`), and it is
     written atomically. Behind the bell
-    (`AlertsSheet`): the cards "Dauerhaft" and "Für die Fahrt (Live-Status)"
-    (`ui/LiveStatusSection.kt`); the bell has three states (FR28). The hints under the
+    (`AlertsSheet`): "Benachrichtigungen" with the cards "Live-Status"
+    (`ui/LiveStatusSection.kt`: for two hours, or permanently until the user
+    stops it — Android only, quiet in the service break and no Live Update)
+    and "Dauerhaft"; the bell has three states (FR28). The hints under the
     alerts toggle (`ui/AlertsSection.kt`) follow `AlertsHint` in `:core`;
     devices of an `OemFamily` are pointed to the guide on hissi.app
     (`alerts_oem_guide_url`, anchor per family — permanent paths).

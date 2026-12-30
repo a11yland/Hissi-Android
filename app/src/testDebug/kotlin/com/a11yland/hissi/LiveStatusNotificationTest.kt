@@ -110,6 +110,22 @@ class LiveStatusNotificationTest {
         assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertEquals("1 außer Betrieb", notification.extras.getString(NotificationCompat.EXTRA_TITLE))
         assertEquals("Beenden", notification.actions.single().title.toString())
-        assertEquals(session.endsAtEpochMillis - start, notification.timeoutAfter)
+        assertEquals(session.endsAtEpochMillis!! - start, notification.timeoutAfter)
+    }
+
+    @Test
+    fun thePermanentOneHasNoTimeoutAndSaysHowItEnds() {
+        val permanent = LiveStatusSession(LiveStatusMode.PERMANENT, start)
+        LiveStatusNotifications.post(context, permanent, state, LiveStatusPhase.LIVE, nowEpochMillis = start)
+
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val notification = shadowOf(manager).getNotification(LiveStatusNotifications.NOTIFICATION_ID)
+        assertEquals(0L, notification.timeoutAfter)
+        assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
+        assertEquals("Beenden", notification.actions.single().title.toString())
+        assertEquals(
+            "Bleibt, bis du ihn beendest",
+            liveStatusText(context.resources, permanent, state, LiveStatusPhase.LIVE, time).lines().last(),
+        )
     }
 }

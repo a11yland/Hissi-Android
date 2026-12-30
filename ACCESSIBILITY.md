@@ -230,6 +230,8 @@ Unverified items are marked as such; please report what you find.
   "Beenden" after a start and back after a stop, and how TalkBack reads the
   live status notification, its "Beenden" action and the Live Update chip
   (Android 16). "Dauerhaft" is the name of a switch, not a heading.
+  Neither is whether "Dauerhaft aktivieren" (live status) and the switch
+  "Dauerhaft" below it are told apart by ear.
 
 - The Play In-App Review dialog is Google's UI and shows at Google's
   discretion; whether TalkBack and Switch Access handle it is unverified on a

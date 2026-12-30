@@ -9,8 +9,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // The sheet behind the bell (FR28): its title, the standing alerts as one
@@ -22,8 +24,8 @@ class AlertsSheetUiTest : HissiUiTest() {
 
     private fun openSheet() {
         waitForFavorites()
-        compose.onNode(bell(R.string.alerts_title)).performClick()
-        waitFor(hasText(string(R.string.alerts_title)) and isHeading)
+        compose.onNode(bell(R.string.notifications_title)).performClick()
+        waitFor(hasText(string(R.string.notifications_title)) and isHeading)
     }
 
     @Test
@@ -38,11 +40,32 @@ class AlertsSheetUiTest : HissiUiTest() {
     }
 
     @Test
-    fun liveStatusCardHasAHeadingAndAStartButton() = launch(favorites = true) {
+    fun liveStatusCardHasAHeadingAndTwoStartButtonsSideBySide() = launch(favorites = true) {
         openSheet()
 
         compose.onNode(hasText(string(R.string.live_status_title)) and isHeading).assertExists()
-        compose.onNode(hasText(string(R.string.live_status_start_trip)) and hasRole(Role.Button)).assertExists()
+        val trip = compose.onNode(hasText(string(R.string.live_status_start_trip)) and hasRole(Role.Button))
+            .fetchSemanticsNode().boundsInRoot
+        val permanent = compose.onNode(hasText(string(R.string.live_status_start_permanent)) and hasRole(Role.Button))
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals(trip.top, permanent.top)
+        assertEquals(trip.height, permanent.height)
+        assertTrue(trip.right < permanent.left)
+        // The live status comes first, the standing alerts below it (FR28).
+        val toggle = compose.onNode(isToggleable() and hasRole(Role.Switch)).fetchSemanticsNode().boundsInRoot
+        assertTrue(trip.bottom < toggle.top)
+        checkScreen()
+    }
+
+    @Test
+    fun thePermanentLiveStatusRunsWithoutAnEndTime() = launch(favorites = true) {
+        openSheet()
+        compose.onNode(hasText(string(R.string.live_status_start_permanent)) and hasRole(Role.Button))
+            .performScrollTo().performClick()
+        waitFor(hasText(string(R.string.live_status_ends_when_stopped), substring = true))
+        val session = app.container.liveStatus.session.value
+        assertNotNull(session)
+        assertNull(session?.endsAtEpochMillis)
         checkScreen()
     }
 
@@ -63,6 +86,6 @@ class AlertsSheetUiTest : HissiUiTest() {
         compose.onNode(stop).performScrollTo().performClick()
         waitFor(start)
         assertNull(app.container.liveStatus.session.value)
-        compose.onNode(bell(R.string.alerts_title)).assertExists()
+        compose.onNode(bell(R.string.notifications_title)).assertExists()
     }
 }

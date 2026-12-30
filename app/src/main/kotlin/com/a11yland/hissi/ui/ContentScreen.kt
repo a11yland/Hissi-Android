@@ -98,7 +98,6 @@ import com.a11yland.hissi.alerts.alertTitle
 import com.a11yland.hissi.core.FavoriteFeedback
 import com.a11yland.hissi.core.FavoritesOrder
 import com.a11yland.hissi.core.LiveStatusMode
-import com.a11yland.hissi.core.LiveStatusRules
 import com.a11yland.hissi.core.LiveStatusSession
 import com.a11yland.hissi.core.MonitoredElevator
 import com.a11yland.hissi.core.RefreshFailureNotice
@@ -490,7 +489,6 @@ fun ContentScreen(
                     enabled = alertsEnabled,
                     onSetEnabled = monitor::setAlertsEnabled,
                     liveStatus = liveStatus,
-                    canStartUntilRepaired = LiveStatusRules.canStart(LiveStatusMode.UNTIL_REPAIRED, favorites),
                     onStartLiveStatus = monitor::startLiveStatus,
                     onStopLiveStatus = monitor::stopLiveStatus,
                     onDismiss = { showsAlerts = false },
@@ -1098,7 +1096,7 @@ private fun ListActions(
         when {
             liveStatusRunning -> R.string.alerts_bell_live_status
             alertsEnabled -> R.string.alerts_bell_on
-            else -> R.string.alerts_title
+            else -> R.string.notifications_title
         },
     )
 
@@ -1362,8 +1360,8 @@ private fun RefreshFailureCard(notice: RefreshFailureNotice) {
 }
 
 // Alerts and live status behind the bell (FR28) — the counterpart of the iOS
-// AlertsSheet: the title and two cards, "Dauerhaft" (standing alerts) and
-// "Für die Fahrt (Live-Status)", sized to their content. Scrollable for the
+// AlertsSheet: the title and two cards, "Live-Status" and "Dauerhaft"
+// (standing alerts), sized to their content. Scrollable for the
 // heights they do not fit (landscape, large font).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1371,7 +1369,6 @@ private fun AlertsSheet(
     enabled: Boolean,
     onSetEnabled: (Boolean) -> Unit,
     liveStatus: LiveStatusSession?,
-    canStartUntilRepaired: Boolean,
     onStartLiveStatus: (LiveStatusMode) -> Unit,
     onStopLiveStatus: () -> Unit,
     onDismiss: () -> Unit,
@@ -1391,7 +1388,7 @@ private fun AlertsSheet(
                 .padding(bottom = 24.dp),
         ) {
             Text(
-                stringResource(R.string.alerts_title),
+                stringResource(R.string.notifications_title),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
@@ -1400,19 +1397,18 @@ private fun AlertsSheet(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                AlertsSection(enabled = enabled, onSetEnabled = onSetEnabled)
+                LiveStatusSection(
+                    session = liveStatus,
+                    onStart = onStartLiveStatus,
+                    onStop = onStopLiveStatus,
+                )
             }
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                LiveStatusSection(
-                    session = liveStatus,
-                    canStartUntilRepaired = canStartUntilRepaired,
-                    onStart = onStartLiveStatus,
-                    onStop = onStopLiveStatus,
-                )
+                AlertsSection(enabled = enabled, onSetEnabled = onSetEnabled)
             }
         }
     }

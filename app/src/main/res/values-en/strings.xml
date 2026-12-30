@@ -157,6 +157,7 @@
     <string name="nearby_denied">Location access is off – allow it in Settings.</string>
     <string name="nearby_open_settings">Open Settings</string>
 
+    <string name="notifications_title">Notifications</string>
     <string name="alerts_title">Disruption alerts</string>
     <string name="alerts_hint">Notifies you when a favorite goes out of service or is back – checked about every 30 minutes. On the nights to Monday through Friday it stays quiet from 0 to 5 a.m.</string>
     <string name="alerts_denied">Notifications are off – allow them in Settings.</string>
@@ -167,13 +168,13 @@
     <string name="alerts_oem_guide_url">https://hissi.app/en/support/android/#%1$s</string>
     <string name="alerts_oem_open">Open App info</string>
     <string name="alerts_oem_hide">Hide</string>
-    <string name="alerts_standing_title">Standing</string>
+    <string name="alerts_standing_title">Permanent</string>
     <string name="alerts_bell_on">Disruption alerts on</string>
     <string name="alerts_bell_live_status">Live status running</string>
-    <string name="live_status_title">For the trip (live status)</string>
-    <string name="live_status_hint">Shows your favorites as a notification, also on the lock screen, and speaks up when an elevator breaks down or works again – checked about every 15 minutes, at night too. Ends automatically.</string>
-    <string name="live_status_start_trip">For the trip (2 hrs)</string>
-    <string name="live_status_start_until_repaired">Until everything runs again</string>
+    <string name="live_status_title">Live status</string>
+    <string name="live_status_hint">Shows your favorites as a notification, also on the lock screen, and reports changes – checked about every 15 minutes.</string>
+    <string name="live_status_start_trip">Turn on for 2 hours</string>
+    <string name="live_status_start_permanent">Turn on permanently</string>
     <string name="live_status_running">Live status running. %1$s</string>
     <string name="live_status_stop">Stop</string>
     <string name="live_status_denied">The live status is a notification. Notifications are off – allow them in Settings.</string>
@@ -183,7 +184,7 @@
     <string name="live_status_title_outdated">Possibly outdated: %1$s</string>
     <string name="live_status_never_checked">Data age unknown, possibly outdated</string>
     <string name="live_status_ends_at">Ends at %1$s</string>
-    <string name="live_status_ends_when_repaired">Ends once everything runs again, at %1$s at the latest</string>
+    <string name="live_status_ends_when_stopped">Stays until you stop it</string>
     <string name="live_status_row">%1$s, %2$s: %3$s</string>
     <plurals name="live_status_more">
         <item quantity="one">and %d more</item>

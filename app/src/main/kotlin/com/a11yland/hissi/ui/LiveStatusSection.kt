@@ -11,8 +11,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +34,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -37,6 +42,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -46,20 +52,17 @@ import com.a11yland.hissi.core.LiveStatusMode
 import com.a11yland.hissi.core.LiveStatusSession
 import java.util.Date
 
-// The live status card behind the bell (FR21, FR28) — the counterpart of the
-// iOS LiveStatusCard. Two ways to start, because there are two situations:
-// "Für die Fahrt" for the next two hours, and — only while something is
-// broken — "Bis alles wieder läuft". The card stays after a start so the
-// switch to "läuft" is seen, not guessed.
+// The live status card behind the bell (FR21, FR28), the first of the two: it
+// is started again and again, the switch below is set once. Two ways to
+// start: for the next two hours, or for good. The card stays after a start so
+// the switch to "läuft" is seen, not guessed.
 //
 // The live status is a notification, so a start asks for the notification
 // permission (from the tap, never on its own) and the card says so where it
 // is missing (FR29).
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LiveStatusSection(
     session: LiveStatusSession?,
-    canStartUntilRepaired: Boolean,
     onStart: (LiveStatusMode) -> Unit,
     onStop: () -> Unit,
 ) {
@@ -122,12 +125,6 @@ fun LiveStatusSection(
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
-            stringResource(R.string.live_status_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
         // One live region for both states, so the change is announced where
         // the focus does not move (touch without a screen reader aside).
         if (session != null) {
@@ -150,22 +147,13 @@ fun LiveStatusSection(
                 Text(stringResource(R.string.live_status_stop))
             }
         } else {
-            // They wrap, so a large font moves the second button to the next
-            // line instead of squeezing it.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { start(LiveStatusMode.TRIP) },
-                    modifier = Modifier.focusRequester(startFocus),
-                ) {
-                    Text(stringResource(R.string.live_status_start_trip))
-                }
-                if (canStartUntilRepaired) {
-                    OutlinedButton(onClick = { start(LiveStatusMode.UNTIL_REPAIRED) }) {
-                        Text(stringResource(R.string.live_status_start_until_repaired))
-                    }
-                }
-            }
+            StartButtons(startFocus, start)
         }
+        Text(
+            stringResource(R.string.live_status_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         if (!notificationsAllowed) {
             SettingsHint(
@@ -175,6 +163,48 @@ fun LiveStatusSection(
         }
     }
 }
+
+// Side by side, equally wide and tall; the labels may take two lines. With a
+// large font half the width no longer holds the longest word, so the buttons
+// go below each other.
+@Composable
+private fun StartButtons(startFocus: FocusRequester, onStart: (LiveStatusMode) -> Unit) {
+    val padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    val trip = @Composable { modifier: Modifier ->
+        Button(
+            onClick = { onStart(LiveStatusMode.TRIP) },
+            contentPadding = padding,
+            modifier = modifier.focusRequester(startFocus),
+        ) {
+            Text(stringResource(R.string.live_status_start_trip), textAlign = TextAlign.Center)
+        }
+    }
+    val permanent = @Composable { modifier: Modifier ->
+        OutlinedButton(
+            onClick = { onStart(LiveStatusMode.PERMANENT) },
+            contentPadding = padding,
+            modifier = modifier,
+        ) {
+            Text(stringResource(R.string.live_status_start_permanent), textAlign = TextAlign.Center)
+        }
+    }
+    if (LocalDensity.current.fontScale > MAX_FONT_SCALE_SIDE_BY_SIDE) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            trip(Modifier.fillMaxWidth())
+            permanent(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.height(IntrinsicSize.Min),
+        ) {
+            trip(Modifier.weight(1f).fillMaxHeight())
+            permanent(Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
+private const val MAX_FONT_SCALE_SIDE_BY_SIDE = 1.3f
 
 internal fun openNotificationSettings(context: Context) {
     runCatching {

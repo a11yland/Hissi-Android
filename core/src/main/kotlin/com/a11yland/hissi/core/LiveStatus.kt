@@ -1,11 +1,12 @@
 package com.a11yland.hissi.core
 
+import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlinx.serialization.Serializable
 
 // The "Live-Status" (FR21, FR21b): one running report over all favorites that
-// the user starts for a trip — on Android an ongoing notification (a Live
+// the user starts — on Android an ongoing notification (a Live
 // Update from Android 16), on iOS a Live Activity. Ported from the iOS
 // `Shared/LiveStatus.swift`; everything here is pure, the notification side
 // stays a thin shell in `:app` (`alerts/LiveStatus*.kt`).
@@ -14,20 +15,19 @@ import kotlinx.serialization.Serializable
 // lifetime.
 @Serializable
 enum class LiveStatusMode {
-    // "Für die Fahrt": runs until a fixed end time.
+    // "Für 2 Stunden aktivieren": runs until a fixed end time.
     TRIP,
 
-    // "Bis alles wieder läuft": runs until no favorite is broken any more.
-    UNTIL_REPAIRED,
+    // "Dauerhaft aktivieren": runs until the user stops it. Android only —
+    // iOS ends a Live Activity after some hours by itself.
+    PERMANENT,
     ;
 
-    // Two hours cover a cross-town trip with changes. "Until repaired" gets a
-    // cap of its own: iOS ends a Live Activity after some hours by itself,
-    // Android would keep the notification for days.
-    val maxDuration: Duration
+    // Two hours cover a cross-town trip with changes. Null: no end time.
+    val maxDuration: Duration?
         get() = when (this) {
             TRIP -> 2.hours
-            UNTIL_REPAIRED -> 8.hours
+            PERMANENT -> null
         }
 }
 
@@ -38,8 +38,11 @@ data class LiveStatusSession(
     val mode: LiveStatusMode,
     val startedAtEpochMillis: Long,
 ) {
-    val endsAtEpochMillis: Long
-        get() = startedAtEpochMillis + mode.maxDuration.inWholeMilliseconds
+    // Null when only the user ends it.
+    val endsAtEpochMillis: Long?
+        get() = mode.maxDuration?.let { startedAtEpochMillis + it.inWholeMilliseconds }
+
+    fun isOver(nowEpochMillis: Long): Boolean = endsAtEpochMillis?.let { nowEpochMillis >= it } ?: false
 }
 
 // What the notification shows: the aggregate verdict and the most urgent
@@ -81,25 +84,25 @@ enum class LiveStatusPhase {
     // A check is overdue: the status shown may no longer hold.
     OUTDATED,
 
-    // The end time has passed or the end rule holds.
+    // The end time has passed or there is nothing left to report on.
     ENDED,
 }
 
 object LiveStatusRules {
-    // Why a live status stops: its time is up, the news is good again, or
-    // there is nothing left to report on.
-    fun shouldEnd(session: LiveStatusSession, state: LiveStatusState, nowEpochMillis: Long): Boolean {
-        if (state.summary.verdict == ElevatorSummary.Verdict.NoFavorites) return true
-        if (nowEpochMillis >= session.endsAtEpochMillis) return true
-        return session.mode == LiveStatusMode.UNTIL_REPAIRED &&
-            state.summary.verdict == ElevatorSummary.Verdict.AllWorking
-    }
+    // Why a live status stops by itself: its time is up, or there is nothing
+    // left to report on.
+    fun shouldEnd(session: LiveStatusSession, state: LiveStatusState, nowEpochMillis: Long): Boolean =
+        state.summary.verdict == ElevatorSummary.Verdict.NoFavorites || session.isOver(nowEpochMillis)
 
-    // "Until repaired" needs something to wait for: started with nothing
-    // broken it would end at its first check.
-    fun canStart(mode: LiveStatusMode, elevators: List<MonitoredElevator>): Boolean = when (mode) {
-        LiveStatusMode.TRIP -> elevators.isNotEmpty()
-        LiveStatusMode.UNTIL_REPAIRED -> elevators.any { it.isWorking == false }
+    fun canStart(elevators: List<MonitoredElevator>): Boolean = elevators.isNotEmpty()
+
+    // Whether a change may alert now. For two hours the user is on the way, so
+    // it alerts at night too; the permanent one runs every night and keeps
+    // quiet in the service break, like the standing alerts (FR21a) — or the
+    // elevators reported out of service then would wake the user.
+    fun alertsAt(mode: LiveStatusMode, now: Instant): Boolean = when (mode) {
+        LiveStatusMode.TRIP -> true
+        LiveStatusMode.PERMANENT -> !ServiceBreak.contains(now)
     }
 
     // When a check counts as overdue: two live-status cycles after the last

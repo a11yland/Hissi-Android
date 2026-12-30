@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-// The live status the user starts for a trip (FR21): the running session,
+// The live status the user starts (FR21): the running session,
 // the checks that follow from it and the baseline its alerts compare
 // against. Persistence, scheduling and the notification live together because
 // they must never diverge — start and stop are the entry points, as
@@ -65,7 +65,7 @@ class LiveStatusRepository(
     // checks, not kept alive by a process.
     suspend fun start(mode: LiveStatusMode) {
         val current = favorites.load()
-        if (!LiveStatusRules.canStart(mode, current)) return
+        if (!LiveStatusRules.canStart(current)) return
         save(Stored(LiveStatusSession(mode, System.currentTimeMillis()), baseline = current))
 
         val workManager = WorkManager.getInstance(context)
@@ -132,7 +132,7 @@ class LiveStatusRepository(
     // (setTimeoutAfter); the session is cleared when code next runs.
     suspend fun endIfDue() {
         val session = _session.value ?: return
-        if (System.currentTimeMillis() >= session.endsAtEpochMillis) stop()
+        if (session.isOver(System.currentTimeMillis())) stop()
     }
 
     fun baseline(): List<MonitoredElevator> = stored?.baseline.orEmpty()

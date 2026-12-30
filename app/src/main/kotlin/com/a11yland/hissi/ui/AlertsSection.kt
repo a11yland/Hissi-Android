@@ -161,8 +161,8 @@ fun AlertsSection(enabled: Boolean, onSetEnabled: (Boolean) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                // "Dauerhaft": the sheet's title above says what, this card
-                // how — next to "Für die Fahrt" below (FR28).
+                // "Dauerhaft": the sheet's title says what, this card how
+                // long (FR28).
                 Text(
                     stringResource(R.string.alerts_standing_title),
                     style = MaterialTheme.typography.titleSmall,
